@@ -1,0 +1,2888 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle Financeiro - Rodrigo Esteves</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue-primary:#185FA5;
+    --blue-deep:#0F3D6B;
+    --blue-soft:#E8F1FB;
+    --bg-app:#F4F7FB;
+    --ink:#1E2A38;
+    --ink-soft:#5B6B7C;
+    --green:#16A34A;
+    --green-soft:#E7F6ED;
+    --red:#DC2626;
+    --red-soft:#FCEAEA;
+    --amber:#D97706;
+    --amber-soft:#FCF1DE;
+    --border:#E3E9F0;
+  }
+  *{font-family:'Inter',system-ui,sans-serif;}
+  body{background:var(--bg-app); color:var(--ink); -webkit-font-smoothing:antialiased;}
+  .tabular{font-variant-numeric: tabular-nums;}
+
+  /* ---------- Scrollbar ---------- */
+  ::-webkit-scrollbar{width:8px; height:8px;}
+  ::-webkit-scrollbar-thumb{background:#C7D4E2; border-radius:10px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+
+  /* ---------- Sidebar ---------- */
+  #sidebar{
+    width:260px;
+    background: linear-gradient(180deg, #F3F8FE 0%, #EAF2FC 55%, #E4EFFB 100%);
+    border-right:1px solid var(--border);
+    transition: width .25s ease;
+    height: 100vh;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .nav-item{
+    position:relative;
+    display:flex; align-items:center; gap:.75rem;
+    padding:.65rem .9rem;
+    border-radius:14px;
+    color:#4A6485;
+    background: rgba(255,255,255,.55);
+    font-weight:500;
+    font-size:.92rem;
+    cursor:pointer;
+    transition: background .2s ease, color .2s ease, transform .15s ease, box-shadow .2s ease;
+    user-select:none;
+  }
+  .nav-item:hover{ background:#FFFFFF; color:var(--blue-deep); transform:translateX(2px); box-shadow:0 2px 8px -2px rgba(24,95,165,.18); }
+  .nav-item.active{
+    background: linear-gradient(135deg, var(--blue-primary), var(--blue-deep));
+    color:#fff;
+    font-weight:600;
+    box-shadow:0 6px 16px -4px rgba(24,95,165,.45);
+  }
+  .nav-item svg{ width:19px; height:19px; flex-shrink:0; }
+
+  /* ---------- Tab transitions ---------- */
+  .tab-panel{
+    display:none;
+    animation: fadeSlide .35s ease;
+  }
+  .tab-panel.active-panel{ display:block; }
+  @keyframes fadeSlide{
+    from{ opacity:0; transform:translateY(8px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:.45rem;
+    border-radius:999px;
+    font-weight:600;
+    font-size:.88rem;
+    padding:.6rem 1.25rem;
+    transition: transform .12s ease, box-shadow .2s ease, background .2s ease, opacity .2s ease;
+    white-space:nowrap;
+    cursor:pointer;
+    border:none;
+  }
+  .btn:active{ transform:scale(0.95); }
+  .btn-primary{ background:var(--blue-primary); color:#fff; box-shadow:0 4px 14px -4px rgba(24,95,165,.5);}
+  .btn-primary:hover{ background:var(--blue-deep); }
+  .btn-success{ background:var(--green); color:#fff; box-shadow:0 4px 14px -4px rgba(22,163,74,.5);}
+  .btn-success:hover{ background:#128a3e; }
+  .btn-danger{ background:var(--red); color:#fff; box-shadow:0 4px 14px -4px rgba(220,38,38,.5);}
+  .btn-danger:hover{ background:#b91c1c; }
+  .btn-ghost{ background:transparent; color:var(--ink-soft); border:1.5px solid var(--border); }
+  .btn-ghost:hover{ border-color:var(--blue-primary); color:var(--blue-primary); }
+  .btn-glass{
+    background:rgba(255,255,255,.16);
+    backdrop-filter: blur(6px);
+    border:1px solid rgba(255,255,255,.35);
+    color:#fff;
+  }
+  .btn-glass:hover{ background:rgba(255,255,255,.28); }
+  .btn-icon{
+    width:36px; height:36px; border-radius:999px;
+    display:inline-flex; align-items:center; justify-content:center;
+    transition: transform .12s ease, background .2s ease;
+    cursor:pointer; border:none;
+  }
+  .btn-icon:active{ transform:scale(0.9); }
+
+  /* ---------- Inputs ---------- */
+  .input-pill, select.input-pill{
+    border-radius:999px;
+    border:1.5px solid var(--border);
+    padding:.55rem 1.1rem;
+    font-size:.88rem;
+    background:#fff;
+    color:var(--ink);
+    transition: border-color .2s ease, box-shadow .2s ease;
+    outline:none;
+  }
+  .input-pill:focus{ border-color:var(--blue-primary); box-shadow:0 0 0 3px var(--blue-soft); }
+
+  /* ---------- KPI Cards ---------- */
+  .kpi-card{
+    position:relative;
+    background:#fff;
+    border-radius:20px;
+    border:1px solid var(--border);
+    padding:1.25rem 1.4rem;
+    overflow:hidden;
+    box-shadow:0 1px 3px rgba(16,24,40,.04);
+  }
+  .kpi-bar{ position:absolute; top:0; left:0; right:0; height:5px; }
+  .kpi-icon{
+    width:42px; height:42px; border-radius:13px;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ---------- Status pills ---------- */
+  .pill-status{
+    display:inline-flex; align-items:center; gap:.35rem;
+    border-radius:999px; padding:.3rem .75rem;
+    font-size:.76rem; font-weight:600;
+    cursor:pointer; transition: filter .15s ease, transform .12s ease;
+  }
+  .pill-status:hover{ filter:brightness(0.97); }
+  .pill-status:active{ transform:scale(0.95); }
+  .pill-cleared{ background:var(--green-soft); color:var(--green); }
+  .pill-pending{ background:var(--amber-soft); color:var(--amber); }
+  .pill-pending .dot{
+    width:6px;height:6px;border-radius:50%;background:var(--amber);
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
+
+  /* ---------- Table ---------- */
+  table.data-table{ border-collapse:separate; border-spacing:0; width:100%; }
+  table.data-table thead th{
+    font-size:.72rem; text-transform:uppercase; letter-spacing:.04em;
+    color:var(--ink-soft); font-weight:700;
+    padding:.7rem .9rem; text-align:left;
+    background:#F8FAFC;
+    position:sticky; top:0; z-index:1;
+  }
+  table.data-table thead th:first-child{ border-radius:12px 0 0 0; }
+  table.data-table thead th:last-child{ border-radius:0 12px 0 0; }
+  table.data-table tbody td{
+    padding:.65rem .9rem; font-size:.86rem; border-bottom:1px solid var(--border);
+    vertical-align:middle;
+  }
+  table.data-table tbody tr{ transition: background .15s ease; }
+  table.data-table tbody tr:hover{ background:#FAFCFE; }
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(15,30,50,.45);
+    backdrop-filter: blur(2px);
+    display:flex; align-items:center; justify-content:center;
+    z-index:50; opacity:0; pointer-events:none;
+    transition: opacity .2s ease;
+  }
+  .modal-overlay.open{ opacity:1; pointer-events:auto; }
+  .modal-box{
+    background:#fff; border-radius:22px; width:100%; max-width:560px;
+    max-height:88vh; overflow-y:auto;
+    box-shadow:0 20px 60px -10px rgba(16,24,40,.25);
+    transform:translateY(14px) scale(.98); transition: transform .25s ease;
+  }
+  .modal-overlay.open .modal-box{ transform:translateY(0) scale(1); }
+
+  /* ---------- Misc ---------- */
+  .card{ background:#fff; border-radius:20px; border:1px solid var(--border); box-shadow:0 1px 3px rgba(16,24,40,.04); }
+  .section-title{ font-weight:700; font-size:1.05rem; color:var(--ink); }
+  .badge-soft{ border-radius:999px; padding:.2rem .65rem; font-size:.72rem; font-weight:600; }
+
+  /* ---------- Widget de Vencimentos (estilo chat flutuante) ---------- */
+  #widget-vencimentos-wrap{
+    position: fixed;
+    bottom: 5.5rem;
+    right: 1.5rem;
+    z-index: 90;
+    max-width: 320px;
+  }
+  .widget-vencimento{
+    border-radius:18px;
+    box-shadow:0 12px 32px -8px rgba(16,24,40,.22);
+    border:1px solid var(--border);
+    background:#fff;
+    overflow:hidden;
+    animation: widgetIn .3s ease;
+  }
+  @keyframes widgetIn{ from{ opacity:0; transform:translateY(14px) scale(.96);} to{ opacity:1; transform:translateY(0) scale(1);} }
+  .widget-vencimento-header{
+    display:flex; align-items:center; gap:.6rem;
+    padding:.75rem .9rem;
+    cursor:pointer;
+  }
+  .widget-vencimento-body{
+    padding:0 .9rem .9rem .9rem;
+    max-height:240px;
+    overflow-y:auto;
+  }
+  .widget-vencimento-pill{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:.5rem; padding:.4rem .6rem; border-radius:10px;
+    font-size:.78rem; margin-bottom:.35rem; background:#F8FAFC;
+  }
+
+  /* ---------- Toast ---------- */
+  #toast-container{ position:fixed; bottom:1.5rem; right:1.5rem; z-index:100; display:flex; flex-direction:column; gap:.6rem; }
+  .toast{
+    background:#1E2A38; color:#fff; padding:.75rem 1.1rem; border-radius:14px;
+    font-size:.85rem; font-weight:500; box-shadow:0 10px 25px -5px rgba(0,0,0,.3);
+    display:flex; align-items:center; gap:.5rem;
+    animation: toastIn .25s ease;
+  }
+  @keyframes toastIn{ from{ opacity:0; transform:translateY(10px);} to{ opacity:1; transform:translateY(0);} }
+
+  /* ---------- Print ---------- */
+  @media print{
+    #sidebar, #topbar, .no-print{ display:none !important; }
+    #app-main{ padding:0 !important; margin:0 !important; overflow:visible !important; height:auto !important; }
+    body{ background:#fff !important; }
+    html, body{ height:auto !important; overflow:visible !important; }
+    .flex.h-screen{ height:auto !important; overflow:visible !important; }
+    .tab-panel{ display:none !important; }
+    .tab-panel.printing{ display:block !important; }
+    .card{ box-shadow:none !important; border:1px solid #ccc !important; }
+  }
+
+  @media (max-width:1024px){
+    #sidebar{ position:fixed; left:0; top:0; bottom:0; z-index:40; transform:translateX(-100%); transition: transform .25s ease; }
+    #sidebar.mobile-open{ transform:translateX(0); }
+    #sidebar-overlay{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:39; }
+    #sidebar-overlay.open{ display:block; }
+  }
+</style>
+</head>
+<body class="min-h-screen">
+
+<div id="sidebar-overlay" onclick="toggleMobileSidebar(false)"></div>
+
+<div class="flex h-screen overflow-hidden">
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="flex flex-col py-6 px-4 shrink-0">
+    <div class="flex items-center gap-3 px-2 mb-8">
+      <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-extrabold text-lg" style="background:linear-gradient(135deg, var(--blue-primary), var(--blue-deep));">RE</div>
+      <div>
+        <p class="font-extrabold text-[15px] leading-tight">Controle Financeiro</p>
+        <p class="text-[11px] text-[var(--ink-soft)]">Rodrigo Esteves</p>
+      </div>
+    </div>
+
+    <nav id="nav-list" class="flex flex-col gap-1 flex-1 overflow-y-auto">
+      <!-- nav items injected via JS -->
+    </nav>
+
+    <div class="mt-4 px-2 pt-4 border-t" style="border-color:var(--border);">
+      <p class="text-[11px] text-[var(--ink-soft)]">v1.0 · Dados salvos localmente</p>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- TOPBAR -->
+    <header id="topbar" class="flex items-center justify-between px-6 py-4 gap-4" style="background:var(--blue-primary);">
+      <div class="flex items-center gap-3">
+        <button class="lg:hidden btn-icon text-white" onclick="toggleMobileSidebar(true)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/></svg>
+        </button>
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-white font-bold">RE</div>
+        <div>
+          <p class="text-white font-bold text-[15px] leading-tight">Controle Financeiro Pessoal</p>
+          <p class="text-white/70 text-[11.5px]" id="topbar-subtitle">Lançamentos</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="btn btn-glass" onclick="exportCSV()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="hidden sm:inline">Exportar CSV</span>
+        </button>
+        <button class="btn btn-glass" onclick="exportPDF()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v13a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2z" stroke-linejoin="round"/><path d="M9 13h6M9 17h4"/></svg>
+          <span class="hidden sm:inline">Exportar PDF</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main id="app-main" class="flex-1 p-5 lg:p-7 overflow-y-auto">
+      <!-- TAB PANELS INJECTED BELOW -->
+      <div id="panels-root">
+
+        <!-- ===================== ABA 1: LANÇAMENTOS ===================== -->
+        <section id="panel-lancamentos" class="tab-panel active-panel">
+          <div class="flex flex-col gap-5">
+
+            <!-- KPIs -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="kpi-card">
+                <div class="kpi-bar" style="background:var(--green);"></div>
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="text-[12px] text-[var(--ink-soft)] font-medium">Receitas (mês)</p>
+                    <p class="text-2xl font-extrabold mt-1 tabular" id="kpi-receita">R$ 0,00</p>
+                  </div>
+                  <div class="kpi-icon" style="background:var(--green-soft);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.2"><path d="M12 19V5m0 0l-6 6m6-6l6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-bar" style="background:var(--red);"></div>
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="text-[12px] text-[var(--ink-soft)] font-medium">Despesas (mês)</p>
+                    <p class="text-2xl font-extrabold mt-1 tabular" id="kpi-despesa">R$ 0,00</p>
+                  </div>
+                  <div class="kpi-icon" style="background:var(--red-soft);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.2"><path d="M12 5v14m0 0l-6-6m6 6l6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-bar" style="background:var(--amber);"></div>
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="text-[12px] text-[var(--ink-soft)] font-medium">Pendente (mês)</p>
+                    <p class="text-2xl font-extrabold mt-1 tabular" id="kpi-pendente">R$ 0,00</p>
+                  </div>
+                  <div class="kpi-icon" style="background:var(--amber-soft);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filtros + ações -->
+            <div class="card p-4 flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="filtro-mes" class="input-pill"></select>
+                <select id="filtro-ano" class="input-pill"></select>
+                <input id="filtro-busca" type="text" placeholder="Buscar descrição..." class="input-pill w-56">
+                <select id="filtro-status" class="input-pill">
+                  <option value="">Todos status</option>
+                  <option value="Cleared">Pago</option>
+                  <option value="Pending">Pendente</option>
+                </select>
+                <button id="btn-agrupar-cartao" class="btn btn-ghost" onclick="toggleAgruparCartao()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg>
+                  Agrupar por Cartão
+                </button>
+              </div>
+              <button class="btn btn-primary" onclick="openLancamentoModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+                Novo Lançamento
+              </button>
+            </div>
+
+            <!-- Tabela -->
+            <div class="card overflow-x-auto">
+              <table class="data-table" id="tabela-lancamentos">
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Descrição</th>
+                    <th>Categoria</th>
+                    <th>Pagamento</th>
+                    <th>Tipo</th>
+                    <th>Tipo Desp.</th>
+                    <th>Valor</th>
+                    <th>Comprovante</th>
+                    <th>Status</th>
+                    <th class="text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-lancamentos"></tbody>
+              </table>
+              <p id="empty-lancamentos" class="text-center text-sm text-[var(--ink-soft)] py-10 hidden">Nenhum lançamento encontrado para os filtros selecionados.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 2: DASHBOARD ===================== -->
+        <section id="panel-dashboard" class="tab-panel">
+          <div class="flex flex-col gap-5">
+            <div class="card p-4 flex flex-wrap items-center gap-3 justify-between">
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex rounded-full p-1 bg-[#EEF2F7]">
+                  <button id="dash-mode-mensal" class="px-4 py-1.5 rounded-full text-sm font-semibold transition-all" onclick="setDashboardMode('mensal')">Mensal</button>
+                  <button id="dash-mode-anual" class="px-4 py-1.5 rounded-full text-sm font-semibold transition-all" onclick="setDashboardMode('anual')">Anual</button>
+                </div>
+                <select id="dash-mes" class="input-pill"></select>
+                <select id="dash-ano" class="input-pill"></select>
+              </div>
+            </div>
+
+            <!-- KPIs do Dashboard -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <div class="kpi-card">
+                <div class="kpi-bar" style="background:var(--blue-primary);"></div>
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="text-[12px] text-[var(--ink-soft)] font-medium">Valor Líquido</p>
+                    <p class="text-xl font-extrabold mt-1 tabular" id="kpi-liquido">R$ 0,00</p>
+                  </div>
+                  <div class="kpi-icon" style="background:var(--blue-soft);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue-primary)" stroke-width="2.2"><path d="M3 12h4l3 8 4-16 3 8h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-bar" style="background:var(--green);"></div>
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="text-[12px] text-[var(--ink-soft)] font-medium">Pago (Cleared)</p>
+                    <p class="text-xl font-extrabold mt-1 tabular" id="kpi-pago" style="color:var(--green);">R$ 0,00</p>
+                  </div>
+                  <div class="kpi-icon" style="background:var(--green-soft);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.4"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-bar" style="background:var(--amber);"></div>
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="text-[12px] text-[var(--ink-soft)] font-medium">Pendente</p>
+                    <p class="text-xl font-extrabold mt-1 tabular" id="kpi-dash-pendente" style="color:var(--amber);">R$ 0,00</p>
+                  </div>
+                  <div class="kpi-icon" style="background:var(--amber-soft);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-bar" style="background:#7C3AED;"></div>
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="text-[12px] text-[var(--ink-soft)] font-medium">% Já Pago</p>
+                    <p class="text-xl font-extrabold mt-1 tabular" id="kpi-pct-pago" style="color:#7C3AED;">0%</p>
+                  </div>
+                  <div class="kpi-icon" style="background:#F1EAFB;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+              <div class="card p-5">
+                <p class="section-title mb-3">Despesas por Categoria</p>
+                <div style="height:380px;"><canvas id="chart-categoria"></canvas></div>
+              </div>
+              <div class="card p-5">
+                <p class="section-title mb-3">Despesas por Forma de Pagamento</p>
+                <div style="height:380px;"><canvas id="chart-pagamento"></canvas></div>
+              </div>
+            </div>
+
+            <!-- Gráfico de Linhas: Evolução Mensal -->
+            <div class="card p-5">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <p class="section-title">Evolução Mensal (Ano) — Income x Expenses</p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="evol-dimensao" class="input-pill" onchange="onEvolDimensaoChange()">
+                    <option value="resumo">Income x Expenses</option>
+                    <option value="expensetype">Por Expense Type</option>
+                  </select>
+                  <select id="evol-ano" class="input-pill"></select>
+                </div>
+              </div>
+              <div style="height:320px;"><canvas id="chart-evolucao"></canvas></div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-5">
+              <div class="card p-5 overflow-x-auto">
+                <p class="section-title mb-3">Evolução Mensal por Categoria</p>
+                <table class="data-table" id="tabela-evol-categoria">
+                  <thead><tr id="thead-evol-categoria"></tr></thead>
+                  <tbody id="tbody-evol-categoria"></tbody>
+                </table>
+              </div>
+              <div class="card p-5 overflow-x-auto">
+                <p class="section-title mb-3">Evolução Mensal por Forma de Pagamento</p>
+                <table class="data-table" id="tabela-evol-pagamento">
+                  <thead><tr id="thead-evol-pagamento"></tr></thead>
+                  <tbody id="tbody-evol-pagamento"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card p-5 overflow-x-auto">
+              <p class="section-title mb-3">Resumo: Tipo × Tipo de Despesa</p>
+              <table class="data-table" id="tabela-resumo-cruzado">
+                <thead>
+                  <tr>
+                    <th>Tipo</th>
+                    <th>Fixed</th>
+                    <th>Installments</th>
+                    <th>Variable</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-resumo-cruzado"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ===================== ABA 3: DRE ===================== -->
+        <section id="panel-dre" class="tab-panel">
+          <div class="flex flex-col gap-5">
+            <div class="card p-4 flex flex-wrap items-center gap-2 justify-between">
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex rounded-full p-1 bg-[#EEF2F7]">
+                  <button id="dre-mode-mensal" class="px-4 py-1.5 rounded-full text-sm font-semibold transition-all" onclick="setDREMode('mensal')">Mensal</button>
+                  <button id="dre-mode-anual" class="px-4 py-1.5 rounded-full text-sm font-semibold transition-all" onclick="setDREMode('anual')">Anual</button>
+                </div>
+                <select id="dre-mes" class="input-pill"></select>
+                <select id="dre-ano" class="input-pill"></select>
+              </div>
+              <p class="text-xs text-[var(--ink-soft)]">Clique em cada bloco para ver o detalhamento dos lançamentos.</p>
+            </div>
+
+            <div class="card overflow-hidden">
+              <div id="dre-body" class="divide-y" style="border-color:var(--border);"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 4: FLUXO DE CAIXA ===================== -->
+        <section id="panel-fluxo" class="tab-panel">
+          <div class="flex flex-col gap-5">
+            <div class="card p-4 flex flex-wrap items-center gap-2 justify-between">
+              <select id="fluxo-ano" class="input-pill"></select>
+              <p class="text-xs text-[var(--ink-soft)]">Edite manualmente o líquido ou o saldo investido. Se o saldo acumulado de um mês for negativo, ele não é abatido do mês seguinte — a soma recomeça do zero.</p>
+            </div>
+            <div class="card overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mês</th>
+                    <th>Receitas</th>
+                    <th>Despesas</th>
+                    <th>Líquido (editável)</th>
+                    <th>Saldo Acumulado</th>
+                    <th>Saldo Investido (editável)</th>
+                    <th>Saldo Total</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-fluxo"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 5: LIMITES DE CARTÕES ===================== -->
+        <section id="panel-cartoes" class="tab-panel">
+          <div class="flex flex-col gap-5">
+            <div class="flex justify-between items-center">
+              <p class="section-title">Cartões de Crédito</p>
+              <button class="btn btn-primary" onclick="openCartaoModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+                Novo Cartão
+              </button>
+            </div>
+            <div id="grid-cartoes" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 6: CONTAS BANCÁRIAS ===================== -->
+        <section id="panel-contas" class="tab-panel">
+          <div class="flex flex-col gap-5">
+            <div class="flex justify-between items-center">
+              <p class="section-title">Contas Bancárias</p>
+              <button class="btn btn-primary" onclick="openContaModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+                Nova Conta
+              </button>
+            </div>
+            <div id="grid-contas" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 7: INVESTIMENTOS ===================== -->
+        <section id="panel-investimentos" class="tab-panel">
+          <div class="flex flex-col gap-5">
+            <div class="flex justify-between items-center">
+              <p class="section-title">Investimentos</p>
+              <button class="btn btn-primary" onclick="openInvestimentoModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+                Novo Investimento
+              </button>
+            </div>
+            <div class="kpi-card max-w-sm">
+              <div class="kpi-bar" style="background:var(--blue-primary);"></div>
+              <p class="text-[12px] text-[var(--ink-soft)] font-medium">Patrimônio Total Investido</p>
+              <p class="text-2xl font-extrabold mt-1 tabular" id="kpi-patrimonio">R$ 0,00</p>
+            </div>
+            <div class="card overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Ativo</th><th>Tipo</th><th>Valor Atual</th><th class="text-right">Ações</th></tr>
+                </thead>
+                <tbody id="tbody-investimentos"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA: CONTROLE DE DÍVIDAS ===================== -->
+        <section id="panel-dividas" class="tab-panel">
+          <div class="flex flex-col gap-5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="kpi-card">
+                <div class="kpi-bar" style="background:var(--red);"></div>
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="text-[12px] text-[var(--ink-soft)] font-medium">Valor Original Total</p>
+                    <p class="text-xl font-extrabold mt-1 tabular" id="kpi-divida-original">R$ 0,00</p>
+                  </div>
+                  <div class="kpi-icon" style="background:var(--red-soft);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.2"><circle cx="12" cy="12" r="9"/></svg>
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-bar" style="background:var(--amber);"></div>
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="text-[12px] text-[var(--ink-soft)] font-medium">Valor Atualizado Total</p>
+                    <p class="text-xl font-extrabold mt-1 tabular" id="kpi-divida-atualizado">R$ 0,00</p>
+                  </div>
+                  <div class="kpi-icon" style="background:var(--amber-soft);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2"><path d="M3 17l5-6 4 3 6-8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-bar" style="background:var(--blue-primary);"></div>
+                <div class="flex items-start justify-between">
+                  <div>
+                    <p class="text-[12px] text-[var(--ink-soft)] font-medium">Dívidas em Aberto</p>
+                    <p class="text-xl font-extrabold mt-1 tabular" id="kpi-divida-abertas">0</p>
+                  </div>
+                  <div class="kpi-icon" style="background:var(--blue-soft);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue-primary)" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-between items-center">
+              <p class="section-title">Dívidas e Contratos</p>
+              <button class="btn btn-primary" onclick="openDividaModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+                Nova Dívida
+              </button>
+            </div>
+
+            <div class="card overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Contrato</th>
+                    <th>Banco</th>
+                    <th>Produto</th>
+                    <th>Juros</th>
+                    <th>Valor Original</th>
+                    <th>Valor Atualizado</th>
+                    <th>Situação</th>
+                    <th class="text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-dividas"></tbody>
+              </table>
+              <p id="empty-dividas" class="text-center text-sm text-[var(--ink-soft)] py-10 hidden">Nenhuma dívida cadastrada ainda.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA: CALENDÁRIO DE VENCIMENTOS ===================== -->
+        <section id="panel-calendario" class="tab-panel">
+          <div class="flex flex-col gap-5">
+            <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <button class="btn-icon" style="background:#F1F5F9;" onclick="changeCalendarioMonth(-1)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.2"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <p class="font-bold text-[16px] w-44 text-center" id="calendario-titulo">—</p>
+                <button class="btn-icon" style="background:#F1F5F9;" onclick="changeCalendarioMonth(1)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.2"><path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+              <button class="btn btn-ghost" onclick="goToCalendarioHoje()">Hoje</button>
+            </div>
+
+            <div class="card p-4 overflow-x-auto">
+              <div class="grid grid-cols-7 gap-2 min-w-[700px]" id="calendario-grid"></div>
+            </div>
+
+            <div class="card p-5">
+              <p class="section-title mb-3">Próximos Vencimentos</p>
+              <div id="lista-proximos-vencimentos" class="flex flex-col gap-2"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== ABA 8: CONFIGURAÇÕES ===================== -->
+        <section id="panel-config" class="tab-panel">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="card p-5">
+              <p class="section-title mb-3">Categorias</p>
+              <form id="form-categoria" class="flex gap-2 mb-4">
+                <input type="text" id="input-nova-categoria" placeholder="Nova categoria" class="input-pill flex-1" required>
+                <button type="submit" class="btn btn-primary">Adicionar</button>
+              </form>
+              <div id="lista-categorias" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="card p-5">
+              <p class="section-title mb-3">Formas de Pagamento</p>
+              <form id="form-pagamento" class="flex gap-2 mb-4">
+                <input type="text" id="input-novo-pagamento" placeholder="Nova forma de pagamento" class="input-pill flex-1" required>
+                <button type="submit" class="btn btn-primary">Adicionar</button>
+              </form>
+              <div id="lista-pagamentos" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="card p-5 lg:col-span-2">
+              <p class="section-title mb-3">Backup de Dados</p>
+              <p class="text-sm text-[var(--ink-soft)] mb-4">Exporte todos os seus dados para um arquivo de segurança, ou importe um backup anterior para restaurar tudo.</p>
+              <div class="flex flex-wrap gap-3">
+                <button class="btn btn-success" onclick="exportBackup()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Exportar Backup (.json)
+                </button>
+                <button class="btn btn-ghost" onclick="document.getElementById('input-import-backup').click()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21V9m0 0l-4 4m4-4l4 4M4 7V5a2 2 0 012-2h12a2 2 0 012 2v2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Importar Backup
+                </button>
+                <input type="file" id="input-import-backup" accept=".json" class="hidden" onchange="importBackup(event)">
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="widget-vencimentos-wrap"></div>
+<div id="toast-container"></div>
+<div id="modal-root"></div>
+
+<script>
+/* =========================================================================
+   CONTROLE FINANCEIRO - RODRIGO ESTEVES
+   ========================================================================= */
+
+/* ---------------------- ESTADO E PERSISTÊNCIA ---------------------- */
+const STORAGE_KEYS = {
+  lancamentos: 'cf_lancamentos',
+  categorias: 'cf_categorias',
+  pagamentos: 'cf_pagamentos',
+  cartoes: 'cf_cartoes',
+  contas: 'cf_contas',
+  investimentos: 'cf_investimentos',
+  fluxoOverrides: 'cf_fluxo_overrides',
+  fluxoInvestido: 'cf_fluxo_investido',
+  dividas: 'cf_dividas'
+};
+
+const DEFAULT_CATEGORIAS = [
+  'Church','Clothes','Debt Payoff','Education','Food/Dining','Healthcare',
+  'Housing','Miscellaneous','Shopping','Subscriptions','Supermarket',
+  'Transportation','investimentos','Salários'
+];
+
+const DEFAULT_PAGAMENTOS = [
+  'C&A Bradescard','C&A Pay','Cartão Caixa','Cartão Mercado Pago',
+  'Cartão PicPay','Cartão Renner','Cartão Santander','Pix'
+];
+
+const CARTAO_PAGAMENTOS = [
+  'C&A Bradescard','C&A Pay','Cartão Caixa','Cartão Mercado Pago',
+  'Cartão PicPay','Cartão Renner','Cartão Santander'
+];
+
+function isCartaoPagamento(pay){
+  return CARTAO_PAGAMENTOS.includes(pay) || /cart[ãa]o/i.test(pay || '');
+}
+
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+function loadJSON(key, fallback){
+  try{
+    const raw = localStorage.getItem(key);
+    if(raw === null) return fallback;
+    return JSON.parse(raw);
+  }catch(e){ return fallback; }
+}
+function saveJSON(key, value){
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+let state = {
+  lancamentos: loadJSON(STORAGE_KEYS.lancamentos, []),
+  categorias: loadJSON(STORAGE_KEYS.categorias, DEFAULT_CATEGORIAS.slice()),
+  pagamentos: loadJSON(STORAGE_KEYS.pagamentos, DEFAULT_PAGAMENTOS.slice()),
+  cartoes: loadJSON(STORAGE_KEYS.cartoes, []),
+  contas: loadJSON(STORAGE_KEYS.contas, []),
+  investimentos: loadJSON(STORAGE_KEYS.investimentos, []),
+  fluxoOverrides: loadJSON(STORAGE_KEYS.fluxoOverrides, {}),
+  fluxoInvestido: loadJSON(STORAGE_KEYS.fluxoInvestido, {}),
+  dividas: loadJSON(STORAGE_KEYS.dividas, [])
+};
+
+function persist(part){
+  saveJSON(STORAGE_KEYS[part], state[part]);
+}
+
+function uid(){
+  return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
+}
+
+function formatBRL(value){
+  const n = Number(value)||0;
+  return n.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+}
+
+function parseBRLInput(str){
+  if(typeof str === 'number') return str;
+  if(!str) return 0;
+  let s = String(str).trim().replace(/[^\d,.-]/g,'');
+  if(s.includes(',') && s.includes('.')){
+    s = s.replace(/\./g,'').replace(',', '.');
+  } else if(s.includes(',')){
+    s = s.replace(',', '.');
+  }
+  return parseFloat(s) || 0;
+}
+
+function todayISO(){
+  return new Date().toISOString().slice(0,10);
+}
+
+function monthYearFromDate(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  return { month: d.getMonth()+1, year: d.getFullYear() };
+}
+
+function addMonths(dateStr, n){
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setMonth(d.getMonth() + n);
+  return d.toISOString().slice(0,10);
+}
+
+/* ---------------------- TOASTS ---------------------- */
+function showToast(message, type){
+  type = type || 'info';
+  const colors = { success:'#16A34A', danger:'#DC2626', info:'#185FA5' };
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.style.borderLeft = '4px solid ' + (colors[type]||colors.info);
+  toast.innerHTML = `<span>${message}</span>`;
+  container.appendChild(toast);
+  setTimeout(()=>{
+    toast.style.transition = 'opacity .3s ease, transform .3s ease';
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(10px)';
+    setTimeout(()=> toast.remove(), 300);
+  }, 2600);
+}
+
+/* ---------------------- NAVEGAÇÃO LATERAL ---------------------- */
+const NAV_ITEMS = [
+  { id:'lancamentos',   label:'Lançamentos',        icon:`<path d="M9 2h6l1 4h4v2H4V6h4l1-4z"/><rect x="4" y="8" width="16" height="13" rx="2"/><path d="M9 12h6M9 16h6" stroke-linecap="round"/>` },
+  { id:'dashboard',     label:'Dashboard',          icon:`<rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/>` },
+  { id:'dre',           label:'DRE',                icon:`<path d="M6 3h9l5 5v13a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M9 12h6M9 16h4"/>` },
+  { id:'fluxo',         label:'Fluxo de Caixa',     icon:`<path d="M3 17l5-6 4 3 6-8 3 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 21h18" stroke-linecap="round"/>` },
+  { id:'cartoes',       label:'Limites de Cartões', icon:`<rect x="2" y="6" width="20" height="14" rx="2.5"/><path d="M2 10h20" /><path d="M6 15h4" stroke-linecap="round"/>` },
+  { id:'contas',        label:'Contas Bancárias',   icon:`<path d="M3 10l9-6 9 6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10v9h14v-9" /><path d="M9 19v-6h6v6" />` },
+  { id:'investimentos', label:'Investimentos',      icon:`<path d="M3 3v18h18" stroke-linecap="round"/><path d="M7 15l4-5 3 3 5-7" stroke-linecap="round" stroke-linejoin="round"/>` },
+  { id:'dividas',       label:'Controle de Dívidas', icon:`<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-1.2 2-2.5 2.5S9.5 13 9.5 14.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"/>` },
+  { id:'calendario',    label:'Calendário',         icon:`<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke-linecap="round"/>` },
+  { id:'config',        label:'Configurações',      icon:`<circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a1.7 1.7 0 010-3l.6-.4-1-1.7-.7.3a1.7 1.7 0 01-2.6-1.5l-.1-.8h-2l-.1.8a1.7 1.7 0 01-2.6 1.5l-.7-.3-1 1.7.6.4a1.7 1.7 0 010 3l-.6.4 1 1.7.7-.3a1.7 1.7 0 012.6 1.5l.1.8h2l.1-.8a1.7 1.7 0 012.6-1.5l.7.3 1-1.7-.6-.4z" /> ` }
+];
+
+let activeTab = 'lancamentos';
+
+function buildSidebar(){
+  const nav = document.getElementById('nav-list');
+  nav.innerHTML = NAV_ITEMS.map(item => `
+    <div class="nav-item ${item.id===activeTab?'active':''}" data-tab="${item.id}" onclick="switchTab('${item.id}')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${item.icon}</svg>
+      <span>${item.label}</span>
+    </div>
+  `).join('');
+}
+
+function switchTab(tabId){
+  activeTab = tabId;
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active-panel'));
+  document.getElementById('panel-' + tabId).classList.add('active-panel');
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.tab === tabId);
+  });
+  const item = NAV_ITEMS.find(i => i.id === tabId);
+  document.getElementById('topbar-subtitle').textContent = item ? item.label : '';
+  toggleMobileSidebar(false);
+
+  // refresh content relevant to the tab
+  if(tabId === 'lancamentos') renderLancamentos();
+  if(tabId === 'dashboard') renderDashboard();
+  if(tabId === 'dre') renderDRE();
+  if(tabId === 'fluxo') renderFluxo();
+  if(tabId === 'cartoes') renderCartoes();
+  if(tabId === 'contas') renderContas();
+  if(tabId === 'investimentos') renderInvestimentos();
+  if(tabId === 'dividas') renderDividas();
+  if(tabId === 'calendario') renderCalendario();
+  if(tabId === 'config') renderConfig();
+}
+
+function toggleMobileSidebar(open){
+  const sb = document.getElementById('sidebar');
+  const ov = document.getElementById('sidebar-overlay');
+  if(open){ sb.classList.add('mobile-open'); ov.classList.add('open'); }
+  else { sb.classList.remove('mobile-open'); ov.classList.remove('open'); }
+}
+
+/* ---------------------- FILTROS GLOBAIS (mês/ano) ---------------------- */
+function getYearsInUse(){
+  const years = new Set();
+  state.lancamentos.forEach(l => years.add(monthYearFromDate(l.date).year));
+  const current = new Date().getFullYear();
+  years.add(current); years.add(2026);
+  return Array.from(years).sort();
+}
+
+function populateMonthYearSelect(monthSelId, yearSelId, includeAllMonth){
+  const monthSel = document.getElementById(monthSelId);
+  const yearSel = document.getElementById(yearSelId);
+  if(!monthSel || !yearSel) return;
+  const currentMonthVal = monthSel.value;
+  const currentYearVal = yearSel.value;
+
+  let monthsHTML = '';
+  if(includeAllMonth) monthsHTML += `<option value="">Todos os meses</option>`;
+  MESES.forEach((m, idx) => monthsHTML += `<option value="${idx+1}">${m}</option>`);
+  monthSel.innerHTML = monthsHTML;
+
+  const years = getYearsInUse();
+  yearSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+
+  const now = new Date();
+  monthSel.value = currentMonthVal || String(now.getMonth()+1);
+  yearSel.value = currentYearVal || (years.includes(2026) ? '2026' : String(now.getFullYear()));
+}
+
+/* ---------------------- LANÇAMENTOS: RENDER ---------------------- */
+let agruparPorCartao = false;
+
+function toggleAgruparCartao(){
+  agruparPorCartao = !agruparPorCartao;
+  const btn = document.getElementById('btn-agrupar-cartao');
+  if(agruparPorCartao){
+    btn.classList.remove('btn-ghost');
+    btn.classList.add('btn-primary');
+  } else {
+    btn.classList.remove('btn-primary');
+    btn.classList.add('btn-ghost');
+  }
+  renderLancamentos();
+}
+
+function getFilteredLancamentos(){
+  const mes = document.getElementById('filtro-mes').value;
+  const ano = document.getElementById('filtro-ano').value;
+  const busca = document.getElementById('filtro-busca').value.trim().toLowerCase();
+  const status = document.getElementById('filtro-status').value;
+
+  return state.lancamentos.filter(l => {
+    const my = monthYearFromDate(l.date);
+    if(mes && String(my.month) !== String(mes)) return false;
+    if(ano && String(my.year) !== String(ano)) return false;
+    if(busca && !l.description.toLowerCase().includes(busca)) return false;
+    if(status && l.status !== status) return false;
+    return true;
+  }).sort((a,b) => new Date(b.date) - new Date(a.date));
+}
+
+function groupHeaderRowHTML(pay, items){
+  const total = items.reduce((s,l) => s + (l.type==='Income' ? l.amount : -l.amount), 0);
+  const totalAbs = items.reduce((s,l) => s + l.amount, 0);
+  return `
+    <tr style="background:var(--blue-soft);">
+      <td colspan="10" class="py-2.5 px-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--blue-deep)" stroke-width="2.2"><rect x="2" y="6" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg>
+            <span class="font-bold text-[13px]" style="color:var(--blue-deep);">${escapeHTML(pay)}</span>
+            <span class="badge-soft" style="background:#fff; color:var(--blue-deep);">${items.length} lanç.</span>
+          </div>
+          <span class="font-bold text-[13px] tabular" style="color:var(--blue-deep);">Total: ${formatBRL(totalAbs)}</span>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+function renderLancamentos(){
+  const list = getFilteredLancamentos();
+  const tbody = document.getElementById('tbody-lancamentos');
+  const empty = document.getElementById('empty-lancamentos');
+
+  if(list.length === 0){
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+  } else {
+    empty.classList.add('hidden');
+    if(agruparPorCartao){
+      const groups = {};
+      const order = [];
+      list.forEach(l => {
+        if(!groups[l.pay]){ groups[l.pay] = []; order.push(l.pay); }
+        groups[l.pay].push(l);
+      });
+      order.sort((a,b) => {
+        const aCard = isCartaoPagamento(a), bCard = isCartaoPagamento(b);
+        if(aCard && !bCard) return -1;
+        if(!aCard && bCard) return 1;
+        return a.localeCompare(b);
+      });
+      tbody.innerHTML = order.map(pay => {
+        return groupHeaderRowHTML(pay, groups[pay]) + groups[pay].map(l => rowLancamentoHTML(l)).join('');
+      }).join('');
+    } else {
+      tbody.innerHTML = list.map(l => rowLancamentoHTML(l)).join('');
+    }
+  }
+
+  // KPIs do mês filtrado
+  let receita = 0, despesa = 0, pendente = 0;
+  list.forEach(l => {
+    if(l.type === 'Income') receita += l.amount;
+    else despesa += l.amount;
+    if(l.status === 'Pending') pendente += l.amount;
+  });
+  document.getElementById('kpi-receita').textContent = formatBRL(receita);
+  document.getElementById('kpi-despesa').textContent = formatBRL(despesa);
+  document.getElementById('kpi-pendente').textContent = formatBRL(pendente);
+
+  if(typeof renderBannerVencimentos === 'function') renderBannerVencimentos();
+}
+
+function rowLancamentoHTML(l){
+  const dateFmt = new Date(l.date + 'T00:00:00').toLocaleDateString('pt-BR');
+  const dueDateFmt = l.dueDate ? new Date(l.dueDate + 'T00:00:00').toLocaleDateString('pt-BR') : null;
+  const isIncome = l.type === 'Income';
+  const valorColor = isIncome ? 'var(--green)' : 'var(--red)';
+  const valorSign = isIncome ? '+' : '-';
+  const statusPill = l.status === 'Cleared'
+    ? `<span class="pill-status pill-cleared" onclick="toggleStatus('${l.id}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Pago</span>`
+    : `<span class="pill-status pill-pending" onclick="toggleStatus('${l.id}')"><span class="dot"></span>Pendente</span>`;
+
+  const anexoHTML = l.attachment
+    ? `<div class="flex items-center gap-1">
+         <button class="btn-icon" style="background:var(--green-soft);" title="Ver: ${escapeHTML(l.attachment.name)}" onclick="viewAttachment('${l.id}')">
+           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+         </button>
+         <button class="btn-icon" style="background:var(--red-soft);" title="Remover comprovante" onclick="removeAttachment('${l.id}')">
+           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+         </button>
+       </div>`
+    : `<button class="btn-icon" style="background:#F1F5F9;" title="Anexar comprovante" onclick="attachReceipt('${l.id}')">
+         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.2"><path d="M21 12.5V19a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h6.5"/><path d="M16 3l5 5M21 3l-9 9" stroke-linecap="round"/></svg>
+       </button>`;
+
+  const installmentBadge = l.expenseType === 'Installments' && l.installmentInfo
+    ? `<span class="badge-soft" style="background:var(--blue-soft); color:var(--blue-deep); margin-left:4px;">${l.installmentInfo.current}/${l.installmentInfo.total}</span>`
+    : '';
+
+  return `
+    <tr>
+      <td class="tabular whitespace-nowrap">
+        ${dateFmt}
+        ${dueDateFmt ? `<div class="text-[10px] text-[var(--amber)] font-semibold mt-0.5 flex items-center gap-0.5"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Venc: ${dueDateFmt}</div>` : ''}
+      </td>
+      <td class="font-medium">${escapeHTML(l.description)} ${installmentBadge}</td>
+      <td><span class="badge-soft" style="background:#F1F5F9; color:var(--ink-soft);">${escapeHTML(l.category)}</span></td>
+      <td class="text-[13px]">${escapeHTML(l.pay)}</td>
+      <td>
+        <span class="badge-soft" style="background:${isIncome?'var(--green-soft)':'var(--red-soft)'}; color:${isIncome?'var(--green)':'var(--red)'};">
+          ${isIncome ? 'Receita' : 'Despesa'}
+        </span>
+      </td>
+      <td class="text-[13px] text-[var(--ink-soft)]">${l.expenseType}</td>
+      <td class="tabular font-semibold whitespace-nowrap" style="color:${valorColor};">${valorSign} ${formatBRL(l.amount)}</td>
+      <td>${anexoHTML}</td>
+      <td>${statusPill}</td>
+      <td class="text-right whitespace-nowrap">
+        <button class="btn-icon" style="background:#F1F5F9;" title="Editar" onclick="openLancamentoModal('${l.id}')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+        </button>
+        <button class="btn-icon" style="background:var(--red-soft);" title="Excluir" onclick="deleteLancamento('${l.id}')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6"/></svg>
+        </button>
+      </td>
+    </tr>
+  `;
+}
+
+function escapeHTML(str){
+  const div = document.createElement('div');
+  div.textContent = str ?? '';
+  return div.innerHTML;
+}
+
+function toggleStatus(id){
+  const l = state.lancamentos.find(x => x.id === id);
+  if(!l) return;
+  l.status = l.status === 'Cleared' ? 'Pending' : 'Cleared';
+  persist('lancamentos');
+  renderLancamentos();
+  showToast(l.status === 'Cleared' ? 'Marcado como Pago.' : 'Marcado como Pendente.', 'success');
+}
+
+function attachReceipt(id){
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*,.pdf';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    if(file.size > 4 * 1024 * 1024){
+      showToast('Arquivo muito grande (máx. 4MB).', 'danger');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const l = state.lancamentos.find(x => x.id === id);
+      if(!l) return;
+      const attachment = { name: file.name, type: file.type, dataUrl: ev.target.result };
+      l.attachment = attachment;
+
+      let replicatedCount = 0;
+      if(isCartaoPagamento(l.pay)){
+        const my = monthYearFromDate(l.date);
+        state.lancamentos.forEach(other => {
+          if(other.id === l.id) return;
+          if(other.pay !== l.pay) return;
+          const otherMy = monthYearFromDate(other.date);
+          if(otherMy.month === my.month && otherMy.year === my.year){
+            other.attachment = attachment;
+            replicatedCount++;
+          }
+        });
+      }
+
+      persist('lancamentos');
+      renderLancamentos();
+      if(replicatedCount > 0){
+        showToast(`Comprovante anexado e replicado para ${replicatedCount} lançamento(s) do cartão ${l.pay} neste mês.`, 'success');
+      } else {
+        showToast('Comprovante anexado: ' + file.name, 'success');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
+function removeAttachment(id){
+  const l = state.lancamentos.find(x => x.id === id);
+  if(!l) return;
+  if(!confirm('Remover o comprovante deste lançamento?')) return;
+  l.attachment = null;
+  persist('lancamentos');
+  renderLancamentos();
+  showToast('Comprovante removido.', 'info');
+}
+
+function viewAttachment(id){
+  const l = state.lancamentos.find(x => x.id === id);
+  if(!l || !l.attachment) return;
+  const att = l.attachment;
+  const isImage = att.type && att.type.startsWith('image/');
+  const isPdf = att.type === 'application/pdf';
+
+  let previewHTML;
+  if(isImage){
+    previewHTML = `<img src="${att.dataUrl}" alt="${escapeHTML(att.name)}" class="w-full rounded-xl border" style="border-color:var(--border); max-height:65vh; object-fit:contain; background:#F8FAFC;">`;
+  } else if(isPdf){
+    previewHTML = `<iframe src="${att.dataUrl}" class="w-full rounded-xl border" style="border-color:var(--border); height:65vh;"></iframe>`;
+  } else {
+    previewHTML = `<div class="flex flex-col items-center justify-center gap-3 py-14 rounded-xl border" style="border-color:var(--border); background:#F8FAFC;">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="1.8"><path d="M6 2h9l5 5v13a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2z"/></svg>
+      <p class="text-sm text-[var(--ink-soft)]">Visualização não disponível para este tipo de arquivo.</p>
+    </div>`;
+  }
+
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <p class="text-lg font-extrabold">Comprovante</p>
+          <p class="text-xs text-[var(--ink-soft)]">${escapeHTML(att.name)} · ${escapeHTML(l.description)}</p>
+        </div>
+        <button class="btn-icon" style="background:#F1F5F9;" onclick="closeModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      ${previewHTML}
+      <div class="flex justify-end gap-2 mt-4">
+        <a href="${att.dataUrl}" download="${escapeHTML(att.name)}" class="btn btn-ghost">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Baixar
+        </a>
+        <button class="btn btn-primary" onclick="closeModal()">Fechar</button>
+      </div>
+    </div>
+  `);
+}
+
+function deleteLancamento(id){
+  const l = state.lancamentos.find(x => x.id === id);
+  if(!l) return;
+
+  if(l.groupId && l.installmentInfo){
+    openDeleteInstallmentModal(l);
+    return;
+  }
+
+  if(!confirm('Tem certeza que deseja excluir "' + l.description + '"?')) return;
+  state.lancamentos = state.lancamentos.filter(x => x.id !== id);
+  persist('lancamentos');
+  renderLancamentos();
+  refreshAllFilterSelects();
+  showToast('Lançamento excluído.', 'danger');
+}
+
+function openDeleteInstallmentModal(l){
+  const baseDesc = l.description.replace(/\s*\(\d+\/\d+\)\s*$/, '');
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <p class="text-lg font-extrabold">Excluir Lançamento Parcelado</p>
+        <button class="btn-icon" style="background:#F1F5F9;" onclick="closeModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="text-sm text-[var(--ink-soft)] mb-5">
+        "<strong>${escapeHTML(baseDesc)}</strong>" faz parte de um parcelamento (${l.installmentInfo.current}/${l.installmentInfo.total}). Como deseja excluir?
+      </p>
+      <div class="flex flex-col gap-2">
+        <button class="btn btn-ghost justify-start" onclick="confirmDeleteInstallment('${l.id}', 'one')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+          Apenas esta parcela (${l.installmentInfo.current}/${l.installmentInfo.total})
+        </button>
+        <button class="btn btn-ghost justify-start" onclick="confirmDeleteInstallment('${l.id}', 'forward')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Esta parcela e as seguintes
+        </button>
+        <button class="btn btn-danger justify-start" onclick="confirmDeleteInstallment('${l.id}', 'all')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6"/></svg>
+          Todas as parcelas (${l.installmentInfo.total} no total)
+        </button>
+      </div>
+      <div class="flex justify-end mt-5">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      </div>
+    </div>
+  `);
+}
+
+function confirmDeleteInstallment(id, scope){
+  const l = state.lancamentos.find(x => x.id === id);
+  if(!l) return;
+
+  let toRemove = [];
+  if(scope === 'one'){
+    toRemove = [l.id];
+  } else if(scope === 'forward'){
+    toRemove = state.lancamentos
+      .filter(x => x.groupId === l.groupId && x.installmentInfo && x.installmentInfo.current >= l.installmentInfo.current)
+      .map(x => x.id);
+  } else if(scope === 'all'){
+    toRemove = state.lancamentos
+      .filter(x => x.groupId === l.groupId)
+      .map(x => x.id);
+  }
+
+  state.lancamentos = state.lancamentos.filter(x => !toRemove.includes(x.id));
+  persist('lancamentos');
+  closeModal();
+  renderLancamentos();
+  refreshAllFilterSelects();
+  showToast(`${toRemove.length} lançamento(s) excluído(s).`, 'danger');
+}
+
+/* ---------------------- MODAL GENÉRICO ---------------------- */
+function openModal(innerHTML){
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+    <div class="modal-overlay" id="generic-modal-overlay" onclick="if(event.target===this) closeModal()">
+      <div class="modal-box">${innerHTML}</div>
+    </div>
+  `;
+  requestAnimationFrame(() => {
+    document.getElementById('generic-modal-overlay').classList.add('open');
+  });
+}
+function closeModal(){
+  const overlay = document.getElementById('generic-modal-overlay');
+  if(!overlay) return;
+  overlay.classList.remove('open');
+  setTimeout(() => { document.getElementById('modal-root').innerHTML = ''; }, 200);
+}
+
+/* ---------------------- MODAL: LANÇAMENTO ---------------------- */
+function categoriaOptions(selected){
+  return state.categorias.map(c => `<option value="${escapeHTML(c)}" ${c===selected?'selected':''}>${escapeHTML(c)}</option>`).join('');
+}
+function pagamentoOptions(selected){
+  return state.pagamentos.map(p => `<option value="${escapeHTML(p)}" ${p===selected?'selected':''}>${escapeHTML(p)}</option>`).join('');
+}
+
+function openLancamentoModal(id){
+  const editing = id ? state.lancamentos.find(x => x.id === id) : null;
+
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <p class="text-lg font-extrabold">${editing ? 'Editar Lançamento' : 'Novo Lançamento'}</p>
+        <button class="btn-icon" style="background:#F1F5F9;" onclick="closeModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <form id="form-lancamento" class="flex flex-col gap-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Data</label>
+            <input type="date" id="lf-data" class="input-pill w-full" value="${editing ? editing.date : todayISO()}" required>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Valor (R$)</label>
+            <input type="text" id="lf-valor" class="input-pill w-full" placeholder="0,00" value="${editing ? editing.amount.toFixed(2).replace('.', ',') : ''}" required>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Descrição</label>
+          <input type="text" id="lf-descricao" class="input-pill w-full" placeholder="Ex: Supermercado do mês" value="${editing ? escapeHTML(editing.description) : ''}" required>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Categoria</label>
+            <select id="lf-categoria" class="input-pill w-full">${categoriaOptions(editing ? editing.category : null)}</select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Forma de Pagamento</label>
+            <select id="lf-pagamento" class="input-pill w-full">${pagamentoOptions(editing ? editing.pay : null)}</select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Tipo</label>
+            <select id="lf-tipo" class="input-pill w-full" onchange="onTipoChange()">
+              <option value="Expense" ${editing && editing.type==='Expense' ? 'selected':''}>Expense (Despesa)</option>
+              <option value="Income" ${editing && editing.type==='Income' ? 'selected':''}>Income (Receita)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Tipo de Despesa</label>
+            <select id="lf-tipodespesa" class="input-pill w-full" onchange="onTipoDespesaChange()">
+              <option value="Fixed" ${editing && editing.expenseType==='Fixed' ? 'selected':''}>Fixed</option>
+              <option value="Variable" ${(!editing || editing.expenseType==='Variable') ? 'selected':''}>Variable</option>
+              <option value="Installments" ${editing && editing.expenseType==='Installments' ? 'selected':''}>Installments</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="lf-parcelas-wrap" class="${editing && editing.expenseType==='Installments' ? '' : 'hidden'}">
+          <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Número de Parcelas</label>
+          <input type="number" id="lf-parcelas" min="2" max="48" value="${editing && editing.installmentInfo ? editing.installmentInfo.total : 3}" class="input-pill w-full" ${editing ? 'disabled' : ''}>
+          ${editing ? '<p class="text-xs text-[var(--ink-soft)] mt-1">Parcelamento não pode ser alterado na edição.</p>' : '<p class="text-xs text-[var(--ink-soft)] mt-1">O sistema criará automaticamente os lançamentos dos meses seguintes.</p>'}
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Status</label>
+            <select id="lf-status" class="input-pill w-full">
+              <option value="Pending" ${editing && editing.status==='Pending' ? 'selected':''}>Pendente</option>
+              <option value="Cleared" ${(!editing || editing.status==='Cleared') ? 'selected':''}>Pago</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Vencimento (opcional)</label>
+            <input type="date" id="lf-vencimento" class="input-pill w-full" value="${editing && editing.dueDate ? editing.dueDate : ''}">
+          </div>
+        </div>
+        <p class="text-xs text-[var(--ink-soft)] -mt-2">Para cartões, informe apenas 1 vencimento — ele será replicado para os demais lançamentos do mesmo cartão neste mês.</p>
+
+        <div class="flex justify-end gap-2 mt-2">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">${editing ? 'Salvar Alterações' : 'Adicionar Lançamento'}</button>
+        </div>
+      </form>
+    </div>
+  `);
+
+  document.getElementById('form-lancamento').addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveLancamentoForm(editing ? editing.id : null);
+  });
+}
+
+function onTipoChange(){
+  const tipo = document.getElementById('lf-tipo').value;
+  if(tipo === 'Income'){
+    document.getElementById('lf-tipodespesa').value = 'Fixed';
+  }
+}
+function onTipoDespesaChange(){
+  const v = document.getElementById('lf-tipodespesa').value;
+  document.getElementById('lf-parcelas-wrap').classList.toggle('hidden', v !== 'Installments');
+}
+
+function saveLancamentoForm(editingId){
+  const date = document.getElementById('lf-data').value;
+  const amount = parseBRLInput(document.getElementById('lf-valor').value);
+  const description = document.getElementById('lf-descricao').value.trim();
+  const category = document.getElementById('lf-categoria').value;
+  const pay = document.getElementById('lf-pagamento').value;
+  const type = document.getElementById('lf-tipo').value;
+  const expenseType = document.getElementById('lf-tipodespesa').value;
+  const status = document.getElementById('lf-status').value;
+  const dueDate = document.getElementById('lf-vencimento').value || null;
+
+  if(!date || !description || amount <= 0){
+    showToast('Preencha data, descrição e um valor válido.', 'danger');
+    return;
+  }
+
+  if(editingId){
+    const l = state.lancamentos.find(x => x.id === editingId);
+    Object.assign(l, { date, amount, description, category, pay, type, expenseType, status, dueDate });
+    persist('lancamentos');
+
+    let replicatedCount = 0;
+    if(dueDate && isCartaoPagamento(pay)){
+      const my = monthYearFromDate(date);
+      state.lancamentos.forEach(other => {
+        if(other.id === l.id) return;
+        if(other.pay !== pay) return;
+        const otherMy = monthYearFromDate(other.date);
+        if(otherMy.month === my.month && otherMy.year === my.year){
+          other.dueDate = dueDate;
+          replicatedCount++;
+        }
+      });
+      persist('lancamentos');
+    }
+    showToast(replicatedCount > 0
+      ? `Lançamento atualizado. Vencimento replicado para ${replicatedCount} lançamento(s) do cartão.`
+      : 'Lançamento atualizado.', 'success');
+  } else {
+    if(expenseType === 'Installments'){
+      const total = Math.max(2, Math.min(48, parseInt(document.getElementById('lf-parcelas').value) || 2));
+      const groupId = uid();
+      for(let i=0; i<total; i++){
+        state.lancamentos.push({
+          id: uid(),
+          groupId,
+          date: addMonths(date, i),
+          amount,
+          description: description + ` (${i+1}/${total})`,
+          category, pay, type, expenseType,
+          status: i === 0 ? status : 'Pending',
+          attachment: null,
+          installmentInfo: { current: i+1, total },
+          dueDate: dueDate ? addMonths(dueDate, i) : null
+        });
+      }
+      showToast(`${total} parcelas criadas com sucesso.`, 'success');
+    } else {
+      const novoLancamento = {
+        id: uid(), date, amount, description, category, pay, type, expenseType,
+        status, attachment: null, installmentInfo: null, dueDate
+      };
+      state.lancamentos.push(novoLancamento);
+
+      let replicatedCount = 0;
+      if(dueDate && isCartaoPagamento(pay)){
+        const my = monthYearFromDate(date);
+        state.lancamentos.forEach(other => {
+          if(other.id === novoLancamento.id) return;
+          if(other.pay !== pay) return;
+          const otherMy = monthYearFromDate(other.date);
+          if(otherMy.month === my.month && otherMy.year === my.year){
+            other.dueDate = dueDate;
+            replicatedCount++;
+          }
+        });
+      }
+      showToast(replicatedCount > 0
+        ? `Lançamento adicionado. Vencimento replicado para ${replicatedCount} lançamento(s) do cartão.`
+        : 'Lançamento adicionado.', 'success');
+    }
+  }
+
+  persist('lancamentos');
+  refreshAllFilterSelects();
+  renderLancamentos();
+
+  if(editingId){
+    closeModal();
+  } else {
+    // Mantém o popup aberto com um formulário limpo para continuar lançando
+    openLancamentoModal();
+    showToast('Pronto para o próximo lançamento.', 'info');
+  }
+}
+
+/* ---------------------- DASHBOARD ---------------------- */
+if(typeof ChartDataLabels !== 'undefined'){
+  Chart.register(ChartDataLabels);
+  Chart.defaults.set('plugins.datalabels', { display: false });
+}
+
+let dashboardMode = 'mensal';
+let chartCategoria = null;
+let chartPagamento = null;
+let chartEvolucao = null;
+let evolDimensao = 'resumo';
+
+const PALETTE = ['#185FA5','#16A34A','#D97706','#DC2626','#7C3AED','#0EA5E9','#DB2777','#65A30D','#EA580C','#4338CA','#0D9488','#CA8A04','#B91C1C','#0F3D6B'];
+
+function setDashboardMode(mode){
+  dashboardMode = mode;
+  document.getElementById('dash-mes').classList.toggle('hidden', mode === 'anual');
+  renderDashboard();
+}
+
+function styleDashModeButtons(){
+  const mensalBtn = document.getElementById('dash-mode-mensal');
+  const anualBtn = document.getElementById('dash-mode-anual');
+  [mensalBtn, anualBtn].forEach(b => b.style.background = 'transparent');
+  if(dashboardMode === 'mensal'){
+    mensalBtn.style.background = '#fff'; mensalBtn.style.color = 'var(--blue-deep)'; mensalBtn.style.boxShadow='0 1px 3px rgba(0,0,0,.08)';
+    anualBtn.style.color = 'var(--ink-soft)'; anualBtn.style.boxShadow='none';
+  } else {
+    anualBtn.style.background = '#fff'; anualBtn.style.color = 'var(--blue-deep)'; anualBtn.style.boxShadow='0 1px 3px rgba(0,0,0,.08)';
+    mensalBtn.style.color = 'var(--ink-soft)'; mensalBtn.style.boxShadow='none';
+  }
+}
+
+function getDashboardLancamentos(){
+  const ano = document.getElementById('dash-ano').value;
+  const mes = document.getElementById('dash-mes').value;
+  return state.lancamentos.filter(l => {
+    const my = monthYearFromDate(l.date);
+    if(String(my.year) !== String(ano)) return false;
+    if(dashboardMode === 'mensal' && String(my.month) !== String(mes)) return false;
+    return true;
+  });
+}
+
+function onEvolDimensaoChange(){
+  evolDimensao = document.getElementById('evol-dimensao').value;
+  renderEvolucaoChart();
+}
+
+function renderDashboard(){
+  styleDashModeButtons();
+  const list = getDashboardLancamentos();
+
+  // Excluir Salários e Income dos gráficos de categoria/pagamento
+  const expenseOnly = list.filter(l => l.type !== 'Income' && l.category !== 'Salários');
+
+  const byCategoria = {};
+  const byPagamento = {};
+  expenseOnly.forEach(l => {
+    byCategoria[l.category] = (byCategoria[l.category]||0) + l.amount;
+    byPagamento[l.pay] = (byPagamento[l.pay]||0) + l.amount;
+  });
+
+  const catLabels = Object.keys(byCategoria);
+  const catValues = catLabels.map(k => byCategoria[k]);
+  const payLabels = Object.keys(byPagamento);
+  const payValues = payLabels.map(k => byPagamento[k]);
+
+  const catTotal = catValues.reduce((s,v) => s+v, 0);
+  const payTotal = payValues.reduce((s,v) => s+v, 0);
+
+  const datalabelsConfig = (total) => ({
+    display: true,
+    anchor: 'end',
+    align: 'end',
+    color: '#1E2A38',
+    font: { weight: '700', size: 11 },
+    formatter: (value) => total > 0 ? ((value/total)*100).toFixed(1) + '%' : '0%'
+  });
+
+  if(chartCategoria) chartCategoria.destroy();
+  chartCategoria = new Chart(document.getElementById('chart-categoria'), {
+    type: 'bar',
+    data: { labels: catLabels, datasets: [{ label:'Valor', data: catValues, backgroundColor: catLabels.map((_,i)=>PALETTE[i%PALETTE.length]), borderRadius:8, maxBarThickness:28 }] },
+    options: {
+      indexAxis: 'y',
+      responsive:true, maintainAspectRatio:false,
+      layout:{ padding:{ right: 36 } },
+      plugins:{
+        legend:{display:false},
+        tooltip:{ callbacks:{ label: ctx => formatBRL(ctx.parsed.x) } },
+        datalabels: datalabelsConfig(catTotal)
+      },
+      scales:{ x:{ ticks:{ callback: v => 'R$ '+v }, grid:{color:'#EEF2F7'} }, y:{ grid:{display:false} } }
+    }
+  });
+
+  if(chartPagamento) chartPagamento.destroy();
+  chartPagamento = new Chart(document.getElementById('chart-pagamento'), {
+    type: 'bar',
+    data: { labels: payLabels, datasets: [{ label:'Valor', data: payValues, backgroundColor: payLabels.map((_,i)=>PALETTE[(i+3)%PALETTE.length]), borderRadius:8, maxBarThickness:28 }] },
+    options: {
+      indexAxis: 'y',
+      responsive:true, maintainAspectRatio:false,
+      layout:{ padding:{ right: 36 } },
+      plugins:{
+        legend:{display:false},
+        tooltip:{ callbacks:{ label: ctx => formatBRL(ctx.parsed.x) } },
+        datalabels: datalabelsConfig(payTotal)
+      },
+      scales:{ x:{ ticks:{ callback: v => 'R$ '+v }, grid:{color:'#EEF2F7'} }, y:{ grid:{display:false} } }
+    }
+  });
+
+  // KPIs: líquido, pago, pendente, % pago
+  let income = 0, expense = 0, pago = 0, pendente = 0;
+  list.forEach(l => {
+    if(l.type === 'Income') income += l.amount; else expense += l.amount;
+    if(l.status === 'Cleared') pago += l.amount; else pendente += l.amount;
+  });
+  const liquido = income - expense;
+  const kpiEl = document.getElementById('kpi-liquido');
+  kpiEl.textContent = formatBRL(liquido);
+  kpiEl.style.color = liquido >= 0 ? 'var(--green)' : 'var(--red)';
+
+  document.getElementById('kpi-pago').textContent = formatBRL(pago);
+  document.getElementById('kpi-dash-pendente').textContent = formatBRL(pendente);
+  const total = pago + pendente;
+  const pct = total > 0 ? Math.round((pago / total) * 100) : 0;
+  document.getElementById('kpi-pct-pago').textContent = pct + '%';
+
+  // Tabela cruzada Tipo x Tipo de Despesa
+  const matrix = {
+    Income: { Fixed:0, Installments:0, Variable:0 },
+    Expense: { Fixed:0, Installments:0, Variable:0 }
+  };
+  list.forEach(l => {
+    if(matrix[l.type] && matrix[l.type][l.expenseType] !== undefined){
+      matrix[l.type][l.expenseType] += l.amount;
+    }
+  });
+  const tbody = document.getElementById('tbody-resumo-cruzado');
+  tbody.innerHTML = ['Income','Expense'].map(t => {
+    const row = matrix[t];
+    const totalRow = row.Fixed + row.Installments + row.Variable;
+    return `<tr>
+      <td class="font-semibold">${t === 'Income' ? 'Receita' : 'Despesa'}</td>
+      <td class="tabular">${formatBRL(row.Fixed)}</td>
+      <td class="tabular">${formatBRL(row.Installments)}</td>
+      <td class="tabular">${formatBRL(row.Variable)}</td>
+      <td class="tabular font-bold">${formatBRL(totalRow)}</td>
+    </tr>`;
+  }).join('');
+
+  renderEvolucaoChart();
+}
+
+/* ---------------------- EVOLUÇÃO MENSAL: GRÁFICO (resumo/expensetype) E TABELAS (categoria/pagamento) ---------------------- */
+function getEvolAno(){
+  const sel = document.getElementById('evol-ano');
+  return sel.value || document.getElementById('dash-ano').value;
+}
+
+function buildSeriesByField(lancAno, field, excludeIncomeAndSalario){
+  const filtered = excludeIncomeAndSalario
+    ? lancAno.filter(l => l.type !== 'Income' && l.category !== 'Salários')
+    : lancAno;
+
+  const seriesKeys = Array.from(new Set(filtered.map(l => l[field]))).sort();
+  const dataByKey = {};
+  seriesKeys.forEach(k => dataByKey[k] = new Array(12).fill(0));
+
+  filtered.forEach(l => {
+    const m = monthYearFromDate(l.date).month - 1;
+    dataByKey[l[field]][m] += l.amount;
+  });
+
+  return { seriesKeys, dataByKey };
+}
+
+function buildChartDatasets(seriesKeys, dataByKey){
+  return seriesKeys.map((k, i) => ({
+    label: k,
+    data: dataByKey[k],
+    borderColor: PALETTE[i % PALETTE.length],
+    backgroundColor: PALETTE[i % PALETTE.length],
+    tension: .35,
+    pointRadius: 3
+  }));
+}
+
+function lineChartOptions(){
+  return {
+    responsive:true, maintainAspectRatio:false,
+    interaction:{ mode:'index', intersect:false },
+    plugins:{
+      legend:{ position:'bottom', labels:{ boxWidth:10, boxHeight:10, usePointStyle:true } },
+      tooltip:{ callbacks:{ label: ctx => `${ctx.dataset.label}: ${formatBRL(ctx.parsed.y)}` } }
+    },
+    scales:{ y:{ ticks:{ callback: v => 'R$ '+v }, grid:{color:'#EEF2F7'} }, x:{ grid:{display:false} } }
+  };
+}
+
+function renderEvolucaoChart(){
+  const ano = getEvolAno();
+  const lancAno = state.lancamentos.filter(l => monthYearFromDate(l.date).year === Number(ano));
+
+  const labels = MESES.map(m => m.slice(0,3));
+  let datasets = [];
+
+  if(evolDimensao === 'resumo'){
+    const incomeByMonth = new Array(12).fill(0);
+    const expenseByMonth = new Array(12).fill(0);
+    lancAno.forEach(l => {
+      const m = monthYearFromDate(l.date).month - 1;
+      if(l.type === 'Income') incomeByMonth[m] += l.amount;
+      else expenseByMonth[m] += l.amount;
+    });
+    datasets = [
+      { label:'Income', data: incomeByMonth, borderColor:'#16A34A', backgroundColor:'#16A34A', tension:.35, pointRadius:3 },
+      { label:'Expenses', data: expenseByMonth, borderColor:'#DC2626', backgroundColor:'#DC2626', tension:.35, pointRadius:3 }
+    ];
+  } else if(evolDimensao === 'expensetype'){
+    const { seriesKeys, dataByKey } = buildSeriesByField(lancAno, 'expenseType', false);
+    datasets = buildChartDatasets(seriesKeys, dataByKey);
+  }
+
+  if(chartEvolucao) chartEvolucao.destroy();
+  chartEvolucao = new Chart(document.getElementById('chart-evolucao'), {
+    type: 'line',
+    data: { labels, datasets },
+    options: lineChartOptions()
+  });
+
+  renderEvolTable('categoria', lancAno);
+  renderEvolTable('pagamento', lancAno);
+}
+
+function renderEvolTable(kind, lancAno){
+  const field = kind === 'categoria' ? 'category' : 'pay';
+  let { seriesKeys, dataByKey } = buildSeriesByField(lancAno, field, true);
+
+  if(kind === 'pagamento'){
+    seriesKeys = seriesKeys.filter(k => k !== 'Pix');
+  }
+
+  const monthsShort = MESES.map(m => m.slice(0,3));
+
+  const thead = document.getElementById('thead-evol-' + kind);
+  const tbody = document.getElementById('tbody-evol-' + kind);
+
+  thead.innerHTML = `<th>${kind === 'categoria' ? 'Categoria' : 'Forma de Pagamento'}</th>` +
+    monthsShort.map(m => `<th class="text-right">${m}</th>`).join('') +
+    `<th class="text-right">Total</th>`;
+
+  if(seriesKeys.length === 0){
+    tbody.innerHTML = `<tr><td colspan="14" class="text-center text-sm text-[var(--ink-soft)] py-6">Nenhum lançamento neste ano.</td></tr>`;
+    return;
+  }
+
+  const totalsByMonth = new Array(12).fill(0);
+  let rows = seriesKeys.map(key => {
+    const values = dataByKey[key];
+    const total = values.reduce((s,v) => s+v, 0);
+    values.forEach((v,i) => totalsByMonth[i] += v);
+    return `
+      <tr>
+        <td class="font-medium">${escapeHTML(key)}</td>
+        ${values.map(v => `<td class="text-right tabular">${v > 0 ? formatBRL(v) : '—'}</td>`).join('')}
+        <td class="text-right tabular font-bold">${formatBRL(total)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const grandTotal = totalsByMonth.reduce((s,v) => s+v, 0);
+  rows += `
+    <tr style="background:#F8FAFC;">
+      <td class="font-bold">Total</td>
+      ${totalsByMonth.map(v => `<td class="text-right tabular font-bold">${formatBRL(v)}</td>`).join('')}
+      <td class="text-right tabular font-bold" style="color:var(--blue-primary);">${formatBRL(grandTotal)}</td>
+    </tr>
+  `;
+
+  tbody.innerHTML = rows;
+}
+
+/* ---------------------- DRE ---------------------- */
+let dreMode = 'mensal';
+
+function setDREMode(mode){
+  dreMode = mode;
+  document.getElementById('dre-mes').classList.toggle('hidden', mode === 'anual');
+  renderDRE();
+}
+
+function styleDREModeButtons(){
+  const mensalBtn = document.getElementById('dre-mode-mensal');
+  const anualBtn = document.getElementById('dre-mode-anual');
+  [mensalBtn, anualBtn].forEach(b => b.style.background = 'transparent');
+  if(dreMode === 'mensal'){
+    mensalBtn.style.background = '#fff'; mensalBtn.style.color = 'var(--blue-deep)'; mensalBtn.style.boxShadow='0 1px 3px rgba(0,0,0,.08)';
+    anualBtn.style.color = 'var(--ink-soft)'; anualBtn.style.boxShadow='none';
+  } else {
+    anualBtn.style.background = '#fff'; anualBtn.style.color = 'var(--blue-deep)'; anualBtn.style.boxShadow='0 1px 3px rgba(0,0,0,.08)';
+    mensalBtn.style.color = 'var(--ink-soft)'; mensalBtn.style.boxShadow='none';
+  }
+}
+
+function getDRELancamentos(){
+  const ano = document.getElementById('dre-ano').value;
+  const mes = document.getElementById('dre-mes').value;
+  return state.lancamentos.filter(l => {
+    const my = monthYearFromDate(l.date);
+    if(String(my.year) !== String(ano)) return false;
+    if(dreMode === 'mensal' && String(my.month) !== String(mes)) return false;
+    return true;
+  });
+}
+
+let dreOpenBlocks = {};
+
+function toggleDREBlock(key){
+  dreOpenBlocks[key] = !dreOpenBlocks[key];
+  renderDRE();
+}
+
+function renderDRE(){
+  styleDREModeButtons();
+  const list = getDRELancamentos();
+
+  const receitas = list.filter(l => l.type === 'Income');
+  const fixas = list.filter(l => l.type === 'Expense' && l.expenseType === 'Fixed');
+  const variaveis = list.filter(l => l.type === 'Expense' && l.expenseType === 'Variable');
+  const parceladas = list.filter(l => l.type === 'Expense' && l.expenseType === 'Installments');
+
+  const receitaBruta = receitas.reduce((s,l) => s+l.amount, 0);
+  const despFixas = fixas.reduce((s,l) => s+l.amount, 0);
+  const despVariaveis = variaveis.reduce((s,l) => s+l.amount, 0);
+  const despParceladas = parceladas.reduce((s,l) => s+l.amount, 0);
+  const resultado = receitaBruta - despFixas - despVariaveis - despParceladas;
+
+  const blocks = [
+    { key:'income', label:'Receitas Brutas (Total Income)', value: receitaBruta, color:'var(--green)', bg:'var(--green-soft)', sign:'+', items: receitas,
+      icon:`<path d="M12 19V5m0 0l-6 6m6-6l6 6" stroke-linecap="round" stroke-linejoin="round"/>` },
+    { key:'fixed', label:'(-) Despesas Fixas', value: despFixas, color:'var(--red)', bg:'var(--red-soft)', sign:'-', items: fixas,
+      icon:`<rect x="4" y="4" width="16" height="16" rx="3"/>` },
+    { key:'variable', label:'(-) Despesas Variáveis', value: despVariaveis, color:'var(--amber)', bg:'var(--amber-soft)', sign:'-', items: variaveis,
+      icon:`<path d="M3 17l5-6 4 3 6-8" stroke-linecap="round" stroke-linejoin="round"/>` },
+    { key:'installments', label:'(-) Despesas Parceladas', value: despParceladas, color:'#7C3AED', bg:'#F1EAFB', sign:'-', items: parceladas,
+      icon:`<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>` }
+  ];
+
+  let html = blocks.map(b => {
+    const isOpen = !!dreOpenBlocks[b.key];
+    const detailRows = b.items.length === 0
+      ? `<p class="text-xs text-[var(--ink-soft)] py-3 px-6">Nenhum lançamento neste período.</p>`
+      : b.items.slice().sort((a,b2)=> new Date(a.date)-new Date(b2.date)).map(it => {
+          const dateFmt = new Date(it.date + 'T00:00:00').toLocaleDateString('pt-BR');
+          const statusBadge = it.status === 'Cleared'
+            ? `<span class="badge-soft" style="background:var(--green-soft); color:var(--green);">Pago</span>`
+            : `<span class="badge-soft" style="background:var(--amber-soft); color:var(--amber);">Pendente</span>`;
+          return `
+            <div class="flex items-center justify-between px-6 py-2.5 border-t" style="border-color:var(--border);">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="text-[12px] text-[var(--ink-soft)] tabular whitespace-nowrap">${dateFmt}</span>
+                <span class="text-[13px] font-medium truncate">${escapeHTML(it.description)}</span>
+                <span class="badge-soft hidden sm:inline-block" style="background:#F1F5F9; color:var(--ink-soft);">${escapeHTML(it.category)}</span>
+                <span class="text-[12px] text-[var(--ink-soft)] hidden md:inline">${escapeHTML(it.pay)}</span>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                ${statusBadge}
+                <span class="tabular text-[13px] font-semibold" style="color:${b.color};">${formatBRL(it.amount)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+    return `
+      <div>
+        <button class="w-full flex items-center justify-between px-6 py-4 text-left" onclick="toggleDREBlock('${b.key}')">
+          <div class="flex items-center gap-3">
+            <div class="kpi-icon" style="background:${b.bg};">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${b.color}" stroke-width="2.1">${b.icon}</svg>
+            </div>
+            <p class="font-semibold text-[15px]">${b.label}</p>
+            <span class="badge-soft" style="background:#F1F5F9; color:var(--ink-soft);">${b.items.length} lanç.</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <p class="tabular font-bold text-[15px]" style="color:${b.color};">${b.sign} ${formatBRL(b.value)}</p>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.2" style="transition:transform .2s ease; transform:rotate(${isOpen?180:0}deg);"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </button>
+        <div style="${isOpen?'':'display:none;'} background:#FAFCFE;">
+          ${detailRows}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const resultadoPositivo = resultado >= 0;
+  html += `
+    <div class="flex items-center justify-between px-6 py-5" style="background:${resultadoPositivo ? 'var(--green-soft)' : 'var(--red-soft)'};">
+      <p class="font-extrabold text-[16px]" style="color:${resultadoPositivo ? 'var(--green)' : 'var(--red)'};">
+        ${resultadoPositivo ? 'Resultado Final (Lucro)' : 'Resultado Final (Prejuízo)'}
+      </p>
+      <p class="tabular font-extrabold text-xl" style="color:${resultadoPositivo ? 'var(--green)' : 'var(--red)'};">${formatBRL(resultado)}</p>
+    </div>
+  `;
+
+  document.getElementById('dre-body').innerHTML = html;
+}
+
+/* ---------------------- FLUXO DE CAIXA HISTÓRICO ---------------------- */
+function getLiquidoCalculado(ano, mes){
+  const list = state.lancamentos.filter(l => {
+    const my = monthYearFromDate(l.date);
+    return String(my.year) === String(ano) && String(my.month) === String(mes);
+  });
+  let income = 0, expense = 0;
+  list.forEach(l => { if(l.type === 'Income') income += l.amount; else expense += l.amount; });
+  return { income, expense, liquido: income - expense };
+}
+
+function renderFluxo(){
+  const ano = document.getElementById('fluxo-ano').value;
+  const overrides = state.fluxoOverrides[ano] || {};
+  const investidos = state.fluxoInvestido[ano] || {};
+
+  let saldoAcumulado = 0;
+  let rows = '';
+  for(let m=1; m<=12; m++){
+    const calc = getLiquidoCalculado(ano, m);
+    const hasOverride = overrides.hasOwnProperty(m);
+    const liquidoUsado = hasOverride ? overrides[m] : calc.liquido;
+
+    // Se o saldo acumulado do mês anterior ficou negativo, ele não é "herdado"
+    // (não abate o mês seguinte) — a base de partida volta a zero antes de somar o líquido deste mês.
+    const baseAnterior = Math.max(saldoAcumulado, 0);
+    saldoAcumulado = baseAnterior + liquidoUsado;
+
+    const saldoInvestidoMes = investidos.hasOwnProperty(m) ? investidos[m] : 0;
+    const saldoTotal = saldoAcumulado + saldoInvestidoMes;
+
+    rows += `
+      <tr>
+        <td class="font-semibold">${MESES[m-1]}</td>
+        <td class="tabular" style="color:var(--green);">${formatBRL(calc.income)}</td>
+        <td class="tabular" style="color:var(--red);">${formatBRL(calc.expense)}</td>
+        <td>
+          <input type="text" class="input-pill tabular w-32" style="padding:.35rem .8rem;"
+            value="${liquidoUsado.toFixed(2).replace('.', ',')}"
+            onchange="updateFluxoOverride('${ano}', ${m}, this.value)">
+        </td>
+        <td class="tabular font-bold" style="color:${saldoAcumulado>=0?'var(--green)':'var(--red)'};">${formatBRL(saldoAcumulado)}</td>
+        <td>
+          <input type="text" class="input-pill tabular w-32" style="padding:.35rem .8rem;"
+            value="${saldoInvestidoMes.toFixed(2).replace('.', ',')}"
+            onchange="updateFluxoInvestido('${ano}', ${m}, this.value)">
+        </td>
+        <td class="tabular font-bold" style="color:${saldoTotal>=0?'var(--blue-primary)':'var(--red)'};">${formatBRL(saldoTotal)}</td>
+      </tr>
+    `;
+  }
+  document.getElementById('tbody-fluxo').innerHTML = rows;
+}
+
+function updateFluxoOverride(ano, mes, value){
+  if(!state.fluxoOverrides[ano]) state.fluxoOverrides[ano] = {};
+  state.fluxoOverrides[ano][mes] = parseBRLInput(value);
+  persist('fluxoOverrides');
+  renderFluxo();
+  showToast('Líquido de ' + MESES[mes-1] + ' atualizado.', 'success');
+}
+
+function updateFluxoInvestido(ano, mes, value){
+  if(!state.fluxoInvestido[ano]) state.fluxoInvestido[ano] = {};
+  state.fluxoInvestido[ano][mes] = parseBRLInput(value);
+  persist('fluxoInvestido');
+  renderFluxo();
+  showToast('Saldo investido de ' + MESES[mes-1] + ' atualizado.', 'success');
+}
+
+/* ---------------------- CARTÕES DE CRÉDITO ---------------------- */
+function renderCartoes(){
+  const grid = document.getElementById('grid-cartoes');
+  if(state.cartoes.length === 0){
+    grid.innerHTML = `<p class="text-sm text-[var(--ink-soft)] col-span-full text-center py-10">Nenhum cartão cadastrado ainda.</p>`;
+    return;
+  }
+  grid.innerHTML = state.cartoes.map(c => {
+    const usado = state.lancamentos
+      .filter(l => l.type === 'Expense' && l.pay === c.pagamentoVinculado)
+      .reduce((s,l) => s + l.amount, 0);
+    const disponivel = c.limite - usado;
+    const pct = c.limite > 0 ? Math.min(100, (usado / c.limite) * 100) : 0;
+    const barColor = pct > 85 ? 'var(--red)' : pct > 60 ? 'var(--amber)' : 'var(--green)';
+
+    return `
+      <div class="kpi-card">
+        <div class="kpi-bar" style="background:var(--blue-primary);"></div>
+        <div class="flex items-start justify-between mb-3">
+          <div>
+            <p class="font-bold text-[15px]">${escapeHTML(c.nome)}</p>
+            <p class="text-xs text-[var(--ink-soft)]">${escapeHTML(c.pagamentoVinculado)}</p>
+          </div>
+          <button class="btn-icon" style="background:var(--red-soft);" onclick="deleteCartao('${c.id}')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6"/></svg>
+          </button>
+        </div>
+        <div class="w-full h-2 rounded-full bg-[#EEF2F7] overflow-hidden mb-3">
+          <div class="h-full rounded-full" style="width:${pct}%; background:${barColor};"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div><p class="text-[10px] text-[var(--ink-soft)]">Limite</p><p class="text-xs font-bold tabular">${formatBRL(c.limite)}</p></div>
+          <div><p class="text-[10px] text-[var(--ink-soft)]">Usado</p><p class="text-xs font-bold tabular" style="color:var(--red);">${formatBRL(usado)}</p></div>
+          <div><p class="text-[10px] text-[var(--ink-soft)]">Disponível</p><p class="text-xs font-bold tabular" style="color:var(--green);">${formatBRL(disponivel)}</p></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openCartaoModal(){
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <p class="text-lg font-extrabold">Novo Cartão</p>
+        <button class="btn-icon" style="background:#F1F5F9;" onclick="closeModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <form id="form-cartao" class="flex flex-col gap-4">
+        <div>
+          <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Nome do Cartão</label>
+          <input type="text" id="cf-nome" class="input-pill w-full" placeholder="Ex: Cartão Santander Gold" required>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Forma de Pagamento Vinculada</label>
+          <select id="cf-pagamento" class="input-pill w-full">${pagamentoOptions()}</select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Limite Total (R$)</label>
+          <input type="text" id="cf-limite" class="input-pill w-full" placeholder="0,00" required>
+        </div>
+        <div class="flex justify-end gap-2 mt-2">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Adicionar Cartão</button>
+        </div>
+      </form>
+    </div>
+  `);
+  document.getElementById('form-cartao').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nome = document.getElementById('cf-nome').value.trim();
+    const pagamentoVinculado = document.getElementById('cf-pagamento').value;
+    const limite = parseBRLInput(document.getElementById('cf-limite').value);
+    if(!nome || limite <= 0){ showToast('Preencha nome e limite válido.', 'danger'); return; }
+    state.cartoes.push({ id: uid(), nome, pagamentoVinculado, limite });
+    persist('cartoes');
+    closeModal();
+    renderCartoes();
+    showToast('Cartão adicionado.', 'success');
+  });
+}
+
+function deleteCartao(id){
+  if(!confirm('Excluir este cartão?')) return;
+  state.cartoes = state.cartoes.filter(c => c.id !== id);
+  persist('cartoes');
+  renderCartoes();
+  showToast('Cartão excluído.', 'danger');
+}
+
+/* ---------------------- CONTAS BANCÁRIAS ---------------------- */
+function renderContas(){
+  const grid = document.getElementById('grid-contas');
+  if(state.contas.length === 0){
+    grid.innerHTML = `<p class="text-sm text-[var(--ink-soft)] col-span-full text-center py-10">Nenhuma conta cadastrada ainda.</p>`;
+    return;
+  }
+  grid.innerHTML = state.contas.map(c => `
+    <div class="kpi-card">
+      <div class="kpi-bar" style="background:var(--blue-primary);"></div>
+      <div class="flex items-start justify-between mb-3">
+        <div>
+          <p class="font-bold text-[15px]">${escapeHTML(c.banco)}</p>
+          <p class="text-xs text-[var(--ink-soft)]">${escapeHTML(c.tipo)}</p>
+        </div>
+        <button class="btn-icon" style="background:var(--red-soft);" onclick="deleteConta('${c.id}')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6"/></svg>
+        </button>
+      </div>
+      <p class="text-[11px] text-[var(--ink-soft)] mb-1">Saldo Atual</p>
+      <input type="text" class="input-pill tabular w-full font-bold" value="${c.saldo.toFixed(2).replace('.', ',')}" onchange="updateContaSaldo('${c.id}', this.value)">
+    </div>
+  `).join('');
+}
+
+function openContaModal(){
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <p class="text-lg font-extrabold">Nova Conta Bancária</p>
+        <button class="btn-icon" style="background:#F1F5F9;" onclick="closeModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <form id="form-conta" class="flex flex-col gap-4">
+        <div>
+          <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Nome do Banco</label>
+          <input type="text" id="ctf-banco" class="input-pill w-full" placeholder="Ex: Banco Inter" required>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Tipo de Conta</label>
+          <select id="ctf-tipo" class="input-pill w-full">
+            <option>Conta Corrente</option>
+            <option>Conta Poupança</option>
+            <option>Conta Digital</option>
+            <option>Conta Salário</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Saldo Atual (R$)</label>
+          <input type="text" id="ctf-saldo" class="input-pill w-full" placeholder="0,00" required>
+        </div>
+        <div class="flex justify-end gap-2 mt-2">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Adicionar Conta</button>
+        </div>
+      </form>
+    </div>
+  `);
+  document.getElementById('form-conta').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const banco = document.getElementById('ctf-banco').value.trim();
+    const tipo = document.getElementById('ctf-tipo').value;
+    const saldo = parseBRLInput(document.getElementById('ctf-saldo').value);
+    if(!banco){ showToast('Informe o nome do banco.', 'danger'); return; }
+    state.contas.push({ id: uid(), banco, tipo, saldo });
+    persist('contas');
+    closeModal();
+    renderContas();
+    showToast('Conta adicionada.', 'success');
+  });
+}
+
+function updateContaSaldo(id, value){
+  const c = state.contas.find(x => x.id === id);
+  if(!c) return;
+  c.saldo = parseBRLInput(value);
+  persist('contas');
+  renderContas();
+  showToast('Saldo atualizado.', 'success');
+}
+
+function deleteConta(id){
+  if(!confirm('Excluir esta conta?')) return;
+  state.contas = state.contas.filter(c => c.id !== id);
+  persist('contas');
+  renderContas();
+  showToast('Conta excluída.', 'danger');
+}
+
+/* ---------------------- INVESTIMENTOS ---------------------- */
+function renderInvestimentos(){
+  const tbody = document.getElementById('tbody-investimentos');
+  if(state.investimentos.length === 0){
+    tbody.innerHTML = `<tr><td colspan="4" class="text-center text-sm text-[var(--ink-soft)] py-8">Nenhum investimento cadastrado ainda.</td></tr>`;
+  } else {
+    tbody.innerHTML = state.investimentos.map(i => `
+      <tr>
+        <td class="font-medium">${escapeHTML(i.nome)}</td>
+        <td><span class="badge-soft" style="background:#F1F5F9; color:var(--ink-soft);">${escapeHTML(i.tipo)}</span></td>
+        <td class="tabular font-semibold" style="color:var(--blue-primary);">${formatBRL(i.valor)}</td>
+        <td class="text-right">
+          <button class="btn-icon" style="background:var(--red-soft);" onclick="deleteInvestimento('${i.id}')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6"/></svg>
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  }
+  const total = state.investimentos.reduce((s,i) => s + i.valor, 0);
+  document.getElementById('kpi-patrimonio').textContent = formatBRL(total);
+}
+
+function openInvestimentoModal(){
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <p class="text-lg font-extrabold">Novo Investimento</p>
+        <button class="btn-icon" style="background:#F1F5F9;" onclick="closeModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <form id="form-investimento" class="flex flex-col gap-4">
+        <div>
+          <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Nome do Ativo</label>
+          <input type="text" id="if-nome" class="input-pill w-full" placeholder="Ex: Tesouro Selic 2029" required>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Tipo</label>
+          <select id="if-tipo" class="input-pill w-full">
+            <option>Renda Fixa</option>
+            <option>Ações</option>
+            <option>Fundos Imobiliários</option>
+            <option>Tesouro Direto</option>
+            <option>Criptomoedas</option>
+            <option>Previdência Privada</option>
+            <option>Outros</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Valor Atual Investido (R$)</label>
+          <input type="text" id="if-valor" class="input-pill w-full" placeholder="0,00" required>
+        </div>
+        <div class="flex justify-end gap-2 mt-2">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Adicionar Investimento</button>
+        </div>
+      </form>
+    </div>
+  `);
+  document.getElementById('form-investimento').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nome = document.getElementById('if-nome').value.trim();
+    const tipo = document.getElementById('if-tipo').value;
+    const valor = parseBRLInput(document.getElementById('if-valor').value);
+    if(!nome || valor <= 0){ showToast('Preencha nome e valor válido.', 'danger'); return; }
+    state.investimentos.push({ id: uid(), nome, tipo, valor });
+    persist('investimentos');
+    closeModal();
+    renderInvestimentos();
+    showToast('Investimento adicionado.', 'success');
+  });
+}
+
+function deleteInvestimento(id){
+  if(!confirm('Excluir este investimento?')) return;
+  state.investimentos = state.investimentos.filter(i => i.id !== id);
+  persist('investimentos');
+  renderInvestimentos();
+  showToast('Investimento excluído.', 'danger');
+}
+
+/* ---------------------- CONTROLE DE DÍVIDAS ---------------------- */
+const SITUACOES_DIVIDA = ['Em dia', 'Em atraso', 'Negociando', 'Renegociada', 'Quitada'];
+
+function situacaoColor(situacao){
+  const map = {
+    'Em dia': { color:'var(--green)', bg:'var(--green-soft)' },
+    'Quitada': { color:'var(--green)', bg:'var(--green-soft)' },
+    'Em atraso': { color:'var(--red)', bg:'var(--red-soft)' },
+    'Negociando': { color:'var(--amber)', bg:'var(--amber-soft)' },
+    'Renegociada': { color:'#7C3AED', bg:'#F1EAFB' }
+  };
+  return map[situacao] || { color:'var(--ink-soft)', bg:'#F1F5F9' };
+}
+
+function renderDividas(){
+  const tbody = document.getElementById('tbody-dividas');
+  const empty = document.getElementById('empty-dividas');
+
+  if(state.dividas.length === 0){
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+  } else {
+    empty.classList.add('hidden');
+    tbody.innerHTML = state.dividas.map(d => {
+      const sit = situacaoColor(d.situacao);
+      return `
+        <tr>
+          <td class="font-medium">${escapeHTML(d.contrato)}</td>
+          <td>${escapeHTML(d.banco)}</td>
+          <td>${escapeHTML(d.produto)}</td>
+          <td class="tabular">${escapeHTML(d.juros)}</td>
+          <td class="tabular" style="color:var(--ink-soft);">${formatBRL(d.valorOriginal)}</td>
+          <td class="tabular font-bold" style="color:var(--red);">${formatBRL(d.valorAtualizado)}</td>
+          <td><span class="badge-soft" style="background:${sit.bg}; color:${sit.color};">${escapeHTML(d.situacao)}</span></td>
+          <td class="text-right whitespace-nowrap">
+            <button class="btn-icon" style="background:#F1F5F9;" title="Editar" onclick="openDividaModal('${d.id}')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+            </button>
+            <button class="btn-icon" style="background:var(--red-soft);" title="Excluir" onclick="deleteDivida('${d.id}')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6"/></svg>
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  const totalOriginal = state.dividas.reduce((s,d) => s + d.valorOriginal, 0);
+  const totalAtualizado = state.dividas.reduce((s,d) => s + d.valorAtualizado, 0);
+  const abertas = state.dividas.filter(d => d.situacao !== 'Quitada').length;
+  document.getElementById('kpi-divida-original').textContent = formatBRL(totalOriginal);
+  document.getElementById('kpi-divida-atualizado').textContent = formatBRL(totalAtualizado);
+  document.getElementById('kpi-divida-abertas').textContent = String(abertas);
+}
+
+function openDividaModal(id){
+  const editing = id ? state.dividas.find(x => x.id === id) : null;
+
+  openModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <p class="text-lg font-extrabold">${editing ? 'Editar Dívida' : 'Nova Dívida'}</p>
+        <button class="btn-icon" style="background:#F1F5F9;" onclick="closeModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <form id="form-divida" class="flex flex-col gap-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Nº do Contrato</label>
+            <input type="text" id="df-contrato" class="input-pill w-full" placeholder="Ex: 0001234567" value="${editing ? escapeHTML(editing.contrato) : ''}" required>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Banco</label>
+            <input type="text" id="df-banco" class="input-pill w-full" placeholder="Ex: Banco Santander" value="${editing ? escapeHTML(editing.banco) : ''}" required>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Produto</label>
+          <input type="text" id="df-produto" class="input-pill w-full" placeholder="Ex: Empréstimo Pessoal, Cartão, Financiamento" value="${editing ? escapeHTML(editing.produto) : ''}" required>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Juros</label>
+            <input type="text" id="df-juros" class="input-pill w-full" placeholder="Ex: 2,5% a.m." value="${editing ? escapeHTML(editing.juros) : ''}" required>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Situação</label>
+            <select id="df-situacao" class="input-pill w-full">
+              ${SITUACOES_DIVIDA.map(s => `<option value="${s}" ${editing && editing.situacao===s ? 'selected':''}>${s}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Valor Original (R$)</label>
+            <input type="text" id="df-valor-original" class="input-pill w-full" placeholder="0,00" value="${editing ? editing.valorOriginal.toFixed(2).replace('.', ',') : ''}" required>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--ink-soft)] block mb-1">Valor Atualizado (R$)</label>
+            <input type="text" id="df-valor-atualizado" class="input-pill w-full" placeholder="0,00" value="${editing ? editing.valorAtualizado.toFixed(2).replace('.', ',') : ''}" required>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 mt-2">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">${editing ? 'Salvar Alterações' : 'Adicionar Dívida'}</button>
+        </div>
+      </form>
+    </div>
+  `);
+
+  document.getElementById('form-divida').addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveDividaForm(editing ? editing.id : null);
+  });
+}
+
+function saveDividaForm(editingId){
+  const contrato = document.getElementById('df-contrato').value.trim();
+  const banco = document.getElementById('df-banco').value.trim();
+  const produto = document.getElementById('df-produto').value.trim();
+  const juros = document.getElementById('df-juros').value.trim();
+  const situacao = document.getElementById('df-situacao').value;
+  const valorOriginal = parseBRLInput(document.getElementById('df-valor-original').value);
+  const valorAtualizado = parseBRLInput(document.getElementById('df-valor-atualizado').value);
+
+  if(!contrato || !banco || !produto || valorOriginal <= 0){
+    showToast('Preencha contrato, banco, produto e valor original válido.', 'danger');
+    return;
+  }
+
+  if(editingId){
+    const d = state.dividas.find(x => x.id === editingId);
+    Object.assign(d, { contrato, banco, produto, juros, situacao, valorOriginal, valorAtualizado });
+    showToast('Dívida atualizada.', 'success');
+  } else {
+    state.dividas.push({ id: uid(), contrato, banco, produto, juros, situacao, valorOriginal, valorAtualizado });
+    showToast('Dívida adicionada.', 'success');
+  }
+
+  persist('dividas');
+  closeModal();
+  renderDividas();
+}
+
+function deleteDivida(id){
+  if(!confirm('Excluir esta dívida?')) return;
+  state.dividas = state.dividas.filter(d => d.id !== id);
+  persist('dividas');
+  renderDividas();
+  showToast('Dívida excluída.', 'danger');
+}
+
+/* ---------------------- CALENDÁRIO DE VENCIMENTOS ---------------------- */
+let calendarioRefDate = new Date();
+
+function changeCalendarioMonth(delta){
+  calendarioRefDate.setMonth(calendarioRefDate.getMonth() + delta);
+  renderCalendario();
+}
+
+function goToCalendarioHoje(){
+  calendarioRefDate = new Date();
+  renderCalendario();
+}
+
+function getVencimentosAgrupados(){
+  // Agrupa lançamentos com dueDate: cartões com mesmo pay+dueDate viram 1 item; demais ficam individuais.
+  const comVencimento = state.lancamentos.filter(l => l.dueDate);
+  const groupsByKey = {};
+  const individuals = [];
+
+  comVencimento.forEach(l => {
+    if(isCartaoPagamento(l.pay)){
+      const key = l.pay + '|' + l.dueDate;
+      if(!groupsByKey[key]) groupsByKey[key] = { dueDate: l.dueDate, pay: l.pay, items: [], isCartao: true };
+      groupsByKey[key].items.push(l);
+    } else {
+      individuals.push({ dueDate: l.dueDate, pay: l.pay, items: [l], isCartao: false });
+    }
+  });
+
+  const grouped = Object.values(groupsByKey).concat(individuals);
+  grouped.forEach(g => {
+    g.total = g.items.reduce((s,it) => s + it.amount, 0);
+    g.allCleared = g.items.every(it => it.status === 'Cleared');
+  });
+  return grouped;
+}
+
+function renderCalendario(){
+  const year = calendarioRefDate.getFullYear();
+  const month = calendarioRefDate.getMonth(); // 0-indexed
+
+  document.getElementById('calendario-titulo').textContent = `${MESES[month]} ${year}`;
+
+  const allGrouped = getVencimentosAgrupados();
+  const byDay = {};
+  allGrouped.forEach(g => {
+    const d = new Date(g.dueDate + 'T00:00:00');
+    if(d.getFullYear() === year && d.getMonth() === month){
+      const day = d.getDate();
+      if(!byDay[day]) byDay[day] = [];
+      byDay[day].push(g);
+    }
+  });
+
+  const firstDayOfWeek = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayStr = todayISO();
+
+  const weekdayLabels = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  let cells = weekdayLabels.map(w => `<div class="text-center text-[11px] font-bold text-[var(--ink-soft)] uppercase pb-1">${w}</div>`).join('');
+
+  for(let i=0; i<firstDayOfWeek; i++){
+    cells += `<div></div>`;
+  }
+
+  for(let day=1; day<=daysInMonth; day++){
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const isToday = dateStr === todayStr;
+    const items = byDay[day] || [];
+
+    const itemsHTML = items.slice(0,3).map(g => {
+      const color = g.allCleared ? 'var(--green)' : 'var(--amber)';
+      const bg = g.allCleared ? 'var(--green-soft)' : 'var(--amber-soft)';
+      const label = g.isCartao ? g.pay : (g.items[0].description.length > 14 ? g.items[0].description.slice(0,14)+'…' : g.items[0].description);
+      return `<div class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md mb-0.5 truncate" style="background:${bg}; color:${color};" title="${escapeHTML(label)}: ${formatBRL(g.total)}">${escapeHTML(label)}</div>`;
+    }).join('');
+    const moreHTML = items.length > 3 ? `<div class="text-[10px] text-[var(--ink-soft)] font-semibold">+${items.length-3} mais</div>` : '';
+
+    cells += `
+      <div class="rounded-xl border p-1.5 min-h-[84px] flex flex-col" style="border-color:${isToday?'var(--blue-primary)':'var(--border)'}; ${isToday?'background:var(--blue-soft);':''}">
+        <span class="text-[11px] font-bold mb-1" style="color:${isToday?'var(--blue-primary)':'var(--ink-soft)'};">${day}</span>
+        ${itemsHTML}
+        ${moreHTML}
+      </div>
+    `;
+  }
+
+  document.getElementById('calendario-grid').innerHTML = cells;
+
+  // Próximos vencimentos (a partir de hoje, ordenados, próximos 10)
+  const upcoming = allGrouped
+    .filter(g => g.dueDate >= todayStr)
+    .sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate))
+    .slice(0, 10);
+
+  const listaEl = document.getElementById('lista-proximos-vencimentos');
+  if(upcoming.length === 0){
+    listaEl.innerHTML = `<p class="text-sm text-[var(--ink-soft)] text-center py-6">Nenhum vencimento futuro cadastrado.</p>`;
+  } else {
+    listaEl.innerHTML = upcoming.map(g => {
+      const dueDateFmt = new Date(g.dueDate + 'T00:00:00').toLocaleDateString('pt-BR');
+      const label = g.isCartao ? `${g.pay} (${g.items.length} lanç.)` : g.items[0].description;
+      const color = g.allCleared ? 'var(--green)' : 'var(--amber)';
+      const bg = g.allCleared ? 'var(--green-soft)' : 'var(--amber-soft)';
+      return `
+        <div class="flex items-center justify-between px-4 py-2.5 rounded-xl" style="background:#FAFCFE; border:1px solid var(--border);">
+          <div class="flex items-center gap-3">
+            <div class="kpi-icon" style="background:${bg}; width:34px; height:34px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+            </div>
+            <div>
+              <p class="font-semibold text-[13px]">${escapeHTML(label)}</p>
+              <p class="text-[11px] text-[var(--ink-soft)]">Vence em ${dueDateFmt}</p>
+            </div>
+          </div>
+          <span class="tabular font-bold text-[13px]" style="color:${color};">${formatBRL(g.total)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+/* ---------------------- WIDGET FLUTUANTE DE LEMBRETE DE VENCIMENTOS ---------------------- */
+let widgetVencimentosExpanded = false;
+
+function dismissWidgetVencimentos(){
+  localStorage.setItem('cf_banner_dismissed_date', todayISO());
+  const el = document.getElementById('widget-vencimentos-wrap');
+  if(el) el.innerHTML = '';
+}
+
+function toggleWidgetVencimentos(){
+  widgetVencimentosExpanded = !widgetVencimentosExpanded;
+  renderBannerVencimentos();
+}
+
+function renderBannerVencimentos(){
+  const wrap = document.getElementById('widget-vencimentos-wrap');
+  if(!wrap) return;
+
+  const dismissedDate = localStorage.getItem('cf_banner_dismissed_date');
+  if(dismissedDate === todayISO()){
+    wrap.innerHTML = '';
+    return;
+  }
+
+  const todayStr = todayISO();
+  const grouped = getVencimentosAgrupados().filter(g => !g.allCleared);
+
+  const atrasados = grouped.filter(g => g.dueDate < todayStr).sort((a,b) => new Date(a.dueDate)-new Date(b.dueDate));
+  const hoje = grouped.filter(g => g.dueDate === todayStr);
+  const futuro3dias = grouped.filter(g => {
+    const diff = (new Date(g.dueDate) - new Date(todayStr)) / 86400000;
+    return diff > 0 && diff <= 3;
+  }).sort((a,b) => new Date(a.dueDate)-new Date(b.dueDate));
+
+  const totalItens = atrasados.length + hoje.length + futuro3dias.length;
+  if(totalItens === 0){
+    wrap.innerHTML = '';
+    return;
+  }
+
+  const isUrgent = atrasados.length > 0 || hoje.length > 0;
+  const themeColor = isUrgent ? 'var(--red)' : 'var(--amber)';
+  const themeSoft = isUrgent ? 'var(--red-soft)' : 'var(--amber-soft)';
+
+  const pillRow = (g) => {
+    const label = g.isCartao ? `${g.pay} (${g.items.length})` : g.items[0].description;
+    const isLate = g.dueDate < todayStr;
+    const isToday = g.dueDate === todayStr;
+    const dotColor = isLate ? 'var(--red)' : (isToday ? 'var(--red)' : 'var(--amber)');
+    const dueFmt = new Date(g.dueDate + 'T00:00:00').toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
+    return `
+      <div class="widget-vencimento-pill">
+        <div class="flex items-center gap-2 min-w-0">
+          <span style="width:6px; height:6px; border-radius:50%; background:${dotColor}; flex-shrink:0;"></span>
+          <span class="truncate font-medium">${escapeHTML(label)}</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-[var(--ink-soft)]">${dueFmt}</span>
+          <span class="font-bold tabular">${formatBRL(g.total)}</span>
+        </div>
+      </div>
+    `;
+  };
+
+  const allSorted = [...atrasados, ...hoje, ...futuro3dias];
+  const bodyHTML = widgetVencimentosExpanded ? `
+    <div class="widget-vencimento-body">
+      ${allSorted.map(pillRow).join('')}
+      <button class="text-[11px] font-semibold underline mt-1" style="color:${themeColor};" onclick="switchTab('calendario')">Ver no Calendário</button>
+    </div>
+  ` : '';
+
+  const headerLabel = isUrgent
+    ? `${atrasados.length + hoje.length} vencimento(s) urgente(s)`
+    : `${totalItens} vencimento(s) próximo(s)`;
+
+  wrap.innerHTML = `
+    <div class="widget-vencimento">
+      <div class="widget-vencimento-header" style="background:${themeSoft};" onclick="toggleWidgetVencimentos()">
+        <div class="kpi-icon shrink-0" style="background:#fff; width:34px; height:34px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${themeColor}" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="font-bold text-[12.5px]" style="color:${themeColor};">Lembrete de Vencimentos</p>
+          <p class="text-[11px] text-[var(--ink-soft)] truncate">${headerLabel}</p>
+        </div>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.4" style="transition:transform .2s ease; transform:rotate(${widgetVencimentosExpanded?180:0}deg); flex-shrink:0;"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <button class="btn-icon shrink-0" style="background:#fff; width:26px; height:26px;" onclick="event.stopPropagation(); dismissWidgetVencimentos()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--ink-soft)" stroke-width="2.6"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      ${bodyHTML}
+    </div>
+  `;
+}
+
+/* ---------------------- CONFIGURAÇÕES ---------------------- */
+function renderConfig(){
+  document.getElementById('lista-categorias').innerHTML = state.categorias.map(c => `
+    <span class="badge-soft flex items-center gap-2" style="background:var(--blue-soft); color:var(--blue-deep);">
+      ${escapeHTML(c)}
+      <button onclick="removeCategoria('${encodeURIComponent(c)}')" class="hover:opacity-60">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+      </button>
+    </span>
+  `).join('');
+
+  document.getElementById('lista-pagamentos').innerHTML = state.pagamentos.map(p => `
+    <span class="badge-soft flex items-center gap-2" style="background:var(--green-soft); color:var(--green);">
+      ${escapeHTML(p)}
+      <button onclick="removePagamento('${encodeURIComponent(p)}')" class="hover:opacity-60">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+      </button>
+    </span>
+  `).join('');
+}
+
+function removeCategoria(encoded){
+  const value = decodeURIComponent(encoded);
+  state.categorias = state.categorias.filter(c => c !== value);
+  persist('categorias');
+  renderConfig();
+  showToast('Categoria removida.', 'info');
+}
+function removePagamento(encoded){
+  const value = decodeURIComponent(encoded);
+  state.pagamentos = state.pagamentos.filter(p => p !== value);
+  persist('pagamentos');
+  renderConfig();
+  showToast('Forma de pagamento removida.', 'info');
+}
+
+document.addEventListener('submit', function(e){
+  if(e.target && e.target.id === 'form-categoria'){
+    e.preventDefault();
+    const input = document.getElementById('input-nova-categoria');
+    const val = input.value.trim();
+    if(val && !state.categorias.includes(val)){
+      state.categorias.push(val);
+      persist('categorias');
+      renderConfig();
+      showToast('Categoria adicionada.', 'success');
+    }
+    input.value = '';
+  }
+  if(e.target && e.target.id === 'form-pagamento'){
+    e.preventDefault();
+    const input = document.getElementById('input-novo-pagamento');
+    const val = input.value.trim();
+    if(val && !state.pagamentos.includes(val)){
+      state.pagamentos.push(val);
+      persist('pagamentos');
+      renderConfig();
+      showToast('Forma de pagamento adicionada.', 'success');
+    }
+    input.value = '';
+  }
+});
+
+/* ---------------------- BACKUP (JSON) ---------------------- */
+function exportBackup(){
+  const backup = {};
+  Object.keys(STORAGE_KEYS).forEach(k => backup[k] = state[k]);
+  backup._exportedAt = new Date().toISOString();
+
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `backup-controle-financeiro-${todayISO()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Backup exportado com sucesso.', 'success');
+}
+
+function importBackup(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const data = JSON.parse(e.target.result);
+      let imported = 0;
+      Object.keys(STORAGE_KEYS).forEach(k => {
+        const storageKey = STORAGE_KEYS[k];
+        if(data.hasOwnProperty(k)){
+          state[k] = data[k];
+          persist(k);
+          imported++;
+        } else if(data.hasOwnProperty(storageKey)){
+          state[k] = data[storageKey];
+          persist(k);
+          imported++;
+        }
+      });
+      if(imported === 0){
+        showToast('Nenhum dado reconhecido neste arquivo.', 'danger');
+        event.target.value = '';
+        return;
+      }
+      showToast('Backup importado com sucesso! ' + (state.lancamentos?.length || 0) + ' lançamentos carregados.', 'success');
+      refreshAllFilterSelects();
+      switchTab(activeTab);
+    }catch(err){
+      showToast('Arquivo inválido. Verifique o backup.', 'danger');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+/* ---------------------- EXPORTAR CSV ---------------------- */
+function exportCSV(){
+  const list = getFilteredLancamentos();
+  if(list.length === 0){
+    showToast('Não há lançamentos para exportar.', 'danger');
+    return;
+  }
+  const header = ['Data','Descricao','Categoria','Pagamento','Tipo','TipoDespesa','Valor','Status'];
+  const rows = list.map(l => [
+    l.date, `"${(l.description||'').replace(/"/g,'""')}"`, l.category, l.pay, l.type, l.expenseType,
+    l.amount.toFixed(2).replace('.', ','), l.status
+  ].join(';'));
+  const csvContent = '\uFEFF' + [header.join(';'), ...rows].join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `lancamentos-${todayISO()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('CSV exportado com sucesso.', 'success');
+}
+
+/* ---------------------- EXPORTAR PDF (print) ---------------------- */
+function exportPDF(){
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('printing'));
+  document.getElementById('panel-' + activeTab).classList.add('printing');
+  window.print();
+}
+
+/* ---------------------- REFRESH DE TODOS OS SELECTS ---------------------- */
+function refreshAllFilterSelects(){
+  populateMonthYearSelect('filtro-mes', 'filtro-ano', true);
+  populateMonthYearSelect('dash-mes', 'dash-ano', false);
+  populateMonthYearSelect('dre-mes', 'dre-ano', false);
+
+  const years = getYearsInUse();
+  const yearOptionsHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+  const defaultYear = years.includes(2026) ? '2026' : String(new Date().getFullYear());
+
+  const fluxoAnoSel = document.getElementById('fluxo-ano');
+  const currentFluxoAno = fluxoAnoSel.value;
+  fluxoAnoSel.innerHTML = yearOptionsHTML;
+  fluxoAnoSel.value = currentFluxoAno || defaultYear;
+
+  const evolAnoSel = document.getElementById('evol-ano');
+  const currentEvolAno = evolAnoSel.value;
+  evolAnoSel.innerHTML = yearOptionsHTML;
+  evolAnoSel.value = currentEvolAno || document.getElementById('dash-ano').value || defaultYear;
+}
+
+/* ---------------------- EVENT LISTENERS DE FILTROS ---------------------- */
+function bindFilterEvents(){
+  ['filtro-mes','filtro-ano','filtro-status'].forEach(id => {
+    document.getElementById(id).addEventListener('change', renderLancamentos);
+  });
+  document.getElementById('filtro-busca').addEventListener('input', renderLancamentos);
+
+  ['dash-mes','dash-ano'].forEach(id => {
+    document.getElementById(id).addEventListener('change', renderDashboard);
+  });
+  document.getElementById('evol-ano').addEventListener('change', renderEvolucaoChart);
+  ['dre-mes','dre-ano'].forEach(id => {
+    document.getElementById(id).addEventListener('change', renderDRE);
+  });
+  document.getElementById('fluxo-ano').addEventListener('change', renderFluxo);
+}
+
+/* ---------------------- INICIALIZAÇÃO ---------------------- */
+function init(){
+  buildSidebar();
+  refreshAllFilterSelects();
+  bindFilterEvents();
+  setDashboardMode('mensal');
+  setDREMode('mensal');
+  renderLancamentos();
+  renderDashboard();
+  renderDRE();
+  renderFluxo();
+  renderCartoes();
+  renderContas();
+  renderInvestimentos();
+  renderDividas();
+  renderCalendario();
+  renderConfig();
+  renderBannerVencimentos();
+}
+
+init();
+</script>
+</body>
+</html>
+
